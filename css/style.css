@@ -509,6 +509,8 @@ table.stats {
   background: var(--border);
 }
 .player-photo[hidden] { display: none; }
+.photo-note { flex: 0 0 100%; margin: 0; color: var(--text-sub); font-size: 12px; }
+.photo-note[hidden] { display: none; }
 .team-logo { flex: none; align-self: center; }
 .team-logo[hidden] { display: none; }
 .team-logo img { display: block; width: 72px; height: 72px; object-fit: contain; }
