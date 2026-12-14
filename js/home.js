@@ -64,6 +64,15 @@
   // 선수 얼굴 사진: 파일을 저장하지 않고 MLB 공식 이미지 주소로만 표시한다(js/player.js와 같은 주소). 사진이 없으면 기본 실루엣이 온다
   const PHOTO_URL = "https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_96,q_auto:best/v1/people/";
   const photo = (id) => '<img class="home-photo" src="' + PHOTO_URL + encodeURIComponent(id) + '/headshot/67/current" alt="" width="32" height="32" loading="lazy">';
+  // 락아웃(2026-12-02~) 동안 MLB가 현역 선수 사진 대신 보내는 홈플레이트 그림은 이 주소(w_96)에서 96×143이다.
+  // 실제 사진과 실루엣은 96×144라 크기로 구분한다(js/player.js의 213×318과 같은 방식). 사진이 복구되면 안내도 나오지 않는다.
+  const LOCKOUT_IMAGE = { width: 96, height: 143 };
+  // 사진은 지연 로딩되고 타자·투수 전환 때 다시 그려지므로, 카드 전체에서 load를 받아 한 장이라도 대체 그림이면 안내를 켠다
+  $("homePlayers").addEventListener("load", (event) => {
+    const img = event.target;
+    if (!img.classList || !img.classList.contains("home-photo")) return;
+    if (img.naturalWidth === LOCKOUT_IMAGE.width && img.naturalHeight === LOCKOUT_IMAGE.height) $("homePhotoNote").hidden = false;
+  }, true);
   const players = {};
   let group = "batting";
 

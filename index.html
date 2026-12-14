@@ -9,7 +9,7 @@
     // 리더보드가 대문이던 때의 주소(?league=…)는 리더보드로 보낸다
     if (location.search) location.replace("leaderboard.html" + location.search + location.hash);
   </script>
-  <link rel="stylesheet" href="css/style.css?v=20261126-home">
+  <link rel="stylesheet" href="css/style.css?v=20261214-photo">
 </head>
 <body>
   <header class="site-header">
@@ -57,6 +57,7 @@
             <button type="button" data-value="pitching">투수</button>
           </div>
           <div id="homePlayers" class="home-preview" aria-busy="true">불러오는 중…</div>
+          <p class="photo-note" id="homePhotoNote" hidden>MLB 락아웃으로 공식 선수 사진 제공이 중단되어 대체 그림이 표시됩니다.</p>
           <a class="home-more" id="homeMoreLeaders" href="leaderboard.html">리더보드 보기 →</a>
         </article>
         <article class="home-card">
@@ -102,6 +103,6 @@
   </footer>
 
   <script src="js/common.js?v=20261125-nav"></script>
-  <script src="js/home.js?v=20261126-home"></script>
+  <script src="js/home.js?v=20261214-photo"></script>
 </body>
 </html>
