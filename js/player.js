@@ -35,7 +35,7 @@
     const team = player.team
       ? (teamId ? '<a href="team.html?id=' + teamId + '">' + escapeHtml(player.team) + "</a>" : escapeHtml(player.team))
       : "";
-    const sub = [team, escapeHtml(player.pos || ""), player.number ? "#" + escapeHtml(player.number) : ""].filter(Boolean);
+    const sub = [team, player.pos === "X" ? "" : escapeHtml(player.pos || ""), player.number ? "#" + escapeHtml(player.number) : ""].filter(Boolean);
     $("playerSub").innerHTML = sub.join(" · ") + (player.past ? " (은퇴)" : player.active ? "" : " (비활동)");
   }
 

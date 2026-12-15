@@ -4,12 +4,11 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson, fmt, has } = window.BB;
+  const { escapeHtml, loadJson, fmt, has, sortLabel, keepSortFocus, divisionLabel } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   const FALLBACK_SEASONS = [2026, 2025, 2024];
   const HALF_NAMES = { firstHalf: "전반기", secondHalf: "후반기" };
-  const DIRECTIONS = { East: "동부", West: "서부", Central: "중부", North: "북부", South: "남부", Northeast: "북동부", Southwest: "남서부" };
   // MLB 순위표의 확정 표시 (원본 clinchIndicator). 마이너리그 표시는 뜻이 공개돼 있지 않아 보여주지 않는다.
   const CLINCH = {
     z: "리그 1·2번 시드 확정 (와일드카드 시리즈 면제)",
@@ -36,11 +35,6 @@
     if (!has(value)) return "-";
     if (value === 0) return "-";
     return value < 0 ? "+" + (-value).toFixed(1) : value.toFixed(1);
-  }
-
-  // 'AL East' → 'AL 동부', 'INT West' → 'INT 서부'. 방향이 아니면 그대로
-  function divisionLabel(short) {
-    return String(short || "").split(" ").map((word) => DIRECTIONS[word] || word).join(" ");
   }
 
   // value: 정렬 값, text: 표시. asc: 낮을수록 좋은 열(처음 누르면 오름차순)
@@ -76,6 +70,7 @@
   const state = { level: "mlb", season: null, league: "", half: "", sortKey: "rank", sortDir: "asc" };
   let seasons = FALLBACK_SEASONS;
   let data = null;
+  let request = 0; // 시즌을 빠르게 바꾸면 늦게 온 이전 응답을 버린다
   let pages = new Set(); // 구단 페이지가 있는 팀 ID (data/teams.json)
 
   function readUrl() {
@@ -131,7 +126,7 @@
       '<th class="' + classes + '" data-key="' + column.key + '"' +
       (column.desc ? ' title="' + escapeHtml(column.desc) + '"' : "") +
       ' aria-sort="' + (sorted && column.key !== "rank" ? (state.sortDir === "asc" ? "ascending" : "descending") : "none") + '">' +
-      escapeHtml(column.label) + mark + "</th>"
+      sortLabel(column.label, mark) + "</th>"
     );
   }
 
@@ -246,11 +241,15 @@
   }
 
   async function loadSeason() {
+    const version = ++request;
     $("status").className = "status";
     $("status").textContent = "불러오는 중...";
     try {
-      data = await loadJson("data/standings_" + state.season + ".json");
+      const loaded = await loadJson("data/standings_" + state.season + ".json");
+      if (version !== request) return;
+      data = loaded;
     } catch (error) {
+      if (version !== request) return;
       data = null;
       $("content").innerHTML = "";
       $("status").className = "status error";
@@ -297,7 +296,7 @@
         state.sortKey = key;
         state.sortDir = column && column.asc ? "asc" : "desc";
       }
-      render();
+      keepSortFocus($("content"), event, render);
     });
   }
 

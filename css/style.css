@@ -182,7 +182,7 @@ body {
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: right;
+  text-align: inherit;
   white-space: nowrap;
   cursor: pointer;
 }

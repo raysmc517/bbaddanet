@@ -5,6 +5,7 @@
 뉴스는 공식 RSS의 순서대로 제목·시각·링크만 저장하며 본문·사진은 저장하지 않는다.
 """
 import argparse
+import json
 import sys
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
@@ -52,6 +53,12 @@ def games(payload):
     return result
 
 
+def listed_dates(folder):
+    """화면의 경기일 목록(최신순): 경기가 있는 날과 가장 최근 수집일만. 비시즌 빈 날짜가 쌓이지 않게 한다."""
+    days = sorted(folder.glob("????-??-??.json"), reverse=True)
+    return [p.stem for i, p in enumerate(days) if i == 0 or json.loads(p.read_text(encoding="utf-8"))["games"]]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", type=date.fromisoformat)
@@ -67,7 +74,7 @@ def main():
         except Exception as error:
             print(f"[실패] {day} 경기: {error} (기존 파일 유지)", file=sys.stderr)
             failed = 1
-    write(DATA / "games" / "index.json", sorted([p.stem for p in (DATA / "games").glob("????-??-??.json")], reverse=True))
+    write(DATA / "games" / "index.json", listed_dates(DATA / "games"))
     try:
         response = requests.get(FEED, timeout=30)
         response.raise_for_status()

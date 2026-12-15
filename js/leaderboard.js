@@ -19,7 +19,7 @@
     { id: "npb", name: "NPB" },
   ];
 
-  const { COLUMNS, escapeHtml, loadJson, isStarter, visibleColumns } = window.BB;
+  const { COLUMNS, escapeHtml, loadJson, isStarter, visibleColumns, posText } = window.BB;
 
   const DEFAULT_SORT = {
     batting: { key: "OPS", dir: "desc" },
@@ -203,7 +203,7 @@
       el.posLabel.textContent = "포지션";
       const found = new Set(players.map((p) => p.pos).filter(Boolean));
       const ordered = POSITION_ORDER.filter((pos) => found.has(pos)).concat([...found].filter((pos) => !POSITION_ORDER.includes(pos)).sort());
-      state.pos = fillSelect(el.pos, [{ value: "", label: "전체" }].concat(ordered.map((pos) => ({ value: pos, label: pos }))), state.pos);
+      state.pos = fillSelect(el.pos, [{ value: "", label: "전체" }].concat(ordered.map((pos) => ({ value: pos, label: pos === "X" ? "미확인" : pos }))), state.pos);
     } else {
       el.posLabel.textContent = "보직";
       state.pos = fillSelect(el.pos, [{ value: "", label: "전체" }, { value: "SP", label: "선발" }, { value: "RP", label: "구원" }], state.pos);
@@ -291,7 +291,7 @@
     }
     el.body.innerHTML = rows.map((p, index) => {
       const team = escapeHtml(p.team || "-") + (p.nt > 1 ? '<span class="team-note">' + p.nt + "팀</span>" : "");
-      const role = state.group === "batting" ? escapeHtml(p.pos || "-") : isStarter(p) ? "선발" : "구원";
+      const role = state.group === "batting" ? escapeHtml(posText(p.pos)) : isStarter(p) ? "선발" : "구원";
       const cells = columns.map((column) => {
         const value = p[column.key];
         const text = value === null || value === undefined ? "-" : column.format(value);
@@ -380,7 +380,9 @@
   }
 
   // ---------- 데이터 불러오기 ----------
+  let request = 0; // 시즌·타자/투수를 빠르게 바꾸면 늦게 온 이전 응답을 버린다
   async function loadPlayers() {
+    const version = ++request;
     el.status.className = "status";
     el.status.textContent = "불러오는 중...";
     el.filters.hidden = true;
@@ -390,8 +392,10 @@
     const url = folder + state.group + "_" + state.season + ".json";
     try {
       const data = await loadJson(url);
+      if (version !== request) return;
       players = data.players;
     } catch (error) {
+      if (version !== request) return;
       players = [];
       el.body.innerHTML = "";
       el.pager.innerHTML = "";

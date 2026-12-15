@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson, fmt, has } = window.BB;
+  const { escapeHtml, loadJson, fmt, has, sortLabel, keepSortFocus, posText } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   const FALLBACK_SEASONS = [2026, 2025, 2024];
@@ -52,6 +52,7 @@
   let seasons = FALLBACK_SEASONS;
   let team = null;
   let data = null;
+  let request = 0; // 시즌을 빠르게 바꾸면 늦게 온 이전 응답을 버린다
   let clubs = {}; // 구단 ID → {name, level} (MLB·산하 구단, data/teams.json)
 
   const isInjured = (row) => /^D\d+$/.test(row.status);
@@ -121,7 +122,7 @@
           return (
             "<tr><td>" + (r.num ? escapeHtml(r.num) : "-") + "</td>" +
             '<td class="col-name">' + personLink(r) + "</td>" +
-            '<td class="col-team">' + escapeHtml(r.pos || "-") + "</td>" +
+            '<td class="col-team">' + escapeHtml(posText(r.pos)) + "</td>" +
             '<td class="col-team">' + hands(r) + "</td>" +
             "<td>" + (has(age) ? age : "-") + "</td>" +
             '<td class="col-team">' + escapeHtml(status) + "</td>" +
@@ -181,7 +182,7 @@
         '<th class="sortable ' + (extra || "") + (on ? " sorted" : "") + '" data-table="' + kind + '" data-key="' + column.key + '"' +
         (column.desc ? ' title="' + escapeHtml(column.desc) + '"' : "") +
         ' aria-sort="' + (on ? (sortDir === "asc" ? "ascending" : "descending") : "none") + '">' +
-        escapeHtml(column.label) + (on ? (sortDir === "asc" ? " ▲" : " ▼") : "") + "</th>"
+        sortLabel(column.label, on ? (sortDir === "asc" ? " ▲" : " ▼") : "") + "</th>"
       );
     };
     const head =
@@ -194,7 +195,7 @@
       return (
         "<tr><td>" + (r.num ? escapeHtml(r.num) : "-") + "</td>" +
         '<td class="col-name">' + personLink(r) + "</td>" +
-        '<td class="col-team">' + (kind === "bat" ? escapeHtml(r.pos || "-") : hands(r)) + "</td>" +
+        '<td class="col-team">' + (kind === "bat" ? escapeHtml(posText(r.pos)) : hands(r)) + "</td>" +
         '<td class="' + (sortKey === "age" ? "sorted" : "") + '">' + (has(age) ? age : "-") + "</td>" +
         columns.map((column) => {
           const v = stats[column.key];
@@ -220,7 +221,7 @@
     if (idle.length) {
       html +=
         '<section class="standings-block"><h2>출전 기록 없음 ' + idle.length + "명</h2>" +
-        '<p class="idle-list">' + idle.map((r) => personLink(r) + ' <span class="muted">' + escapeHtml(r.pos || "") + "</span>").join(" · ") + "</p></section>";
+        '<p class="idle-list">' + idle.map((r) => personLink(r) + ' <span class="muted">' + escapeHtml(posText(r.pos)) + "</span>").join(" · ") + "</p></section>";
     }
     return html;
   }
@@ -326,7 +327,7 @@
     return (
       '<div class="move-toolbar">' + filters + monthSelect(byType) + "</div>" +
       '<div class="table-scroll"><table class="stats roster moves"><thead><tr>' +
-      '<th class="col-team sortable sorted" data-move-sort="date" aria-sort="' + (state.moveDesc ? "descending" : "ascending") + '" title="누르면 날짜 순서를 바꿉니다">날짜 ' + (state.moveDesc ? "▼" : "▲") + "</th>" +
+      '<th class="col-team sortable sorted" data-move-sort="date" aria-sort="' + (state.moveDesc ? "descending" : "ascending") + '" title="누르면 날짜 순서를 바꿉니다">' + sortLabel("날짜", state.moveDesc ? " ▼" : " ▲") + "</th>" +
       '<th class="col-team">구분</th>' +
       '<th class="col-name">선수</th><th class="col-team">내용</th></tr></thead><tbody>' + body + "</tbody></table></div>"
     );
@@ -359,6 +360,9 @@
       : view.key === "moves"
       ? state.season + "년 1~12월의 MLB 선수 이동입니다. 콜업은 리콜과 계약 선택(40인 명단에 새로 올리며 부르는 것, 첫 콜업인 경우가 많음)을 포함합니다. 마이너리그 내 배정, 마이너 계약, 등번호 변경은 넣지 않았습니다. 행에 마우스를 올리면 원문을 볼 수 있고, 부상 내용은 원문 그대로입니다."
       : "시즌 중 한 번이라도 구단 명단에 있었던 선수와 이 구단에서 거둔 정규시즌 기록입니다. 시즌 중 이적한 선수는 이 구단 기록만 셉니다. 등번호와 포지션은 원본의 마지막 값입니다. 나이는 그해 6월 30일 기준 만 나이입니다.";
+    // 지명타자·포지션 미확인 선수는 포지션 버튼에 없어 버튼 숫자의 합이 전체보다 작다 (2026-12-15)
+    const unlisted = view.key === "moves" ? 0 : view.rows.filter((r) => !POS_FILTERS.some((f) => f.types && f.types.includes(r.posType))).length;
+    if (unlisted) $("rosterNote").textContent += " 지명타자 등 " + unlisted + "명은 포지션 버튼에 없어 '전체'에서만 보입니다.";
     $("status").hidden = true;
     $("updatedText").textContent = "선수단 갱신: " + new Date(data.updated).toLocaleString("ko-KR");
     writeUrl();
@@ -394,13 +398,17 @@
   }
 
   async function loadSeason() {
+    const version = ++request;
     $("status").hidden = false;
     $("status").className = "status";
     $("status").textContent = "불러오는 중...";
     renderLinks();
     try {
-      data = await loadJson("data/rosters/" + state.season + "/" + state.id + ".json");
+      const loaded = await loadJson("data/rosters/" + state.season + "/" + state.id + ".json");
+      if (version !== request) return;
+      data = loaded;
     } catch (error) {
+      if (version !== request) return;
       data = null;
       $("content").innerHTML = "";
       $("viewSwitch").innerHTML = "";
@@ -437,7 +445,7 @@
     $("content").addEventListener("click", (event) => {
       if (event.target.closest("th[data-move-sort]")) {
         state.moveDesc = !state.moveDesc;
-        render();
+        keepSortFocus($("content"), event, render);
         return;
       }
       const filter = event.target.closest("button[data-move]");
@@ -458,7 +466,7 @@
         const column = (kind === "bat" ? BAT_COLUMNS : PIT_COLUMNS).find((c) => c.key === key);
         state.sort[kind] = [key, key === "num" || key === "age" || (column && column.asc) ? "asc" : "desc"];
       }
-      render();
+      keepSortFocus($("content"), event, render);
     });
   }
 

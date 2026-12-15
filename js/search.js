@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson } = window.BB;
+  const { escapeHtml, loadJson, posText } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   const MIN_LENGTH = 2;
@@ -67,7 +67,7 @@
     $("tableBody").innerHTML = shown.length
       ? shown.map((p) =>
           '<tr><td class="col-name"><a href="player.html?id=' + p.id + '">' + escapeHtml(p.name) + "</a></td>" +
-          '<td class="col-team">' + escapeHtml(p.pos || "-") + "</td>" +
+          '<td class="col-team">' + escapeHtml(posText(p.pos)) + "</td>" +
           '<td class="col-team">' + seasons(p) + "</td>" +
           '<td class="col-team"><span class="level' + (p.mlb ? " level-mlb" : "") + '">' + (p.mlb ? "MLB" : "마이너") + "</span></td></tr>"
         ).join("")

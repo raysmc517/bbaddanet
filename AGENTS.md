@@ -175,7 +175,7 @@
 ## 선수 맥락·경기·뉴스·관심 목록 실행
 
 - `python scripts/player_context.py`: 현재 시즌 MLB 평균과 득점권·좌우 상대·홈/원정 성적. `--from 1876 --to 2026 --averages-only`는 과거 평균만 받는다. 완료 시즌 평균은 재사용하고 `--refresh`로 갱신한다. 0분모·누락값과 아웃 수를 존중하고 실패 시 기존 시즌 파일을 유지한다.
-- `python scripts/daily.py`: 최근 MLB 공식 경기일 3일과 MLB.com 공식 RSS 제목·출처·시각·링크. `--date 2025-09-28`로 날짜를 좁힌다. 본문·사진은 저장하지 않는다. 경기 일정의 정상 빈 응답은 비시즌이며 실패와 구분한다.
+- `python scripts/daily.py`: 최근 MLB 공식 경기일 3일과 MLB.com 공식 RSS 제목·출처·시각·링크. `--date 2025-09-28`로 날짜를 좁힌다. 본문·사진은 저장하지 않는다. 경기 일정의 정상 빈 응답은 비시즌이며 실패와 구분한다. 화면의 날짜 목록(`data/games/index.json`)에는 경기가 있는 날과 가장 최근 수집일만 넣는다.
 - `moves.save_arrivals()`는 입단 경로와 선수 전체 이적 색인(`data/player_moves.json`)을 함께 만든다. 선수 이적 내역은 연도 필터 없이 최신순이다.
 - `data/contracts_manual.json`은 출처가 있는 수동 관리 자료이며 `contract_sources.py`가 Cot's 구단별 공개 사실 캐시와 합쳐 `data/contracts.json`을 만든다. 수동 자료를 우선하며 생성 파일을 직접 수정하지 않는다. `salaries`는 시즌 범위별 기본 연봉이며 계약금·보장 바이아웃은 별개 필드다. 단순 연평균을 연봉·실수령액·사치세 AAV로 설명하지 않는다. 미확인 연봉·이연액은 만들지 않는다. `salaryComplete`는 모든 보장 시즌 연봉+계약금+보장 바이아웃이 총액과 맞을 때만 켠다. 옵션 행사 결과는 출처를 붙여 조건에 남기고 최초 계약 총액에 임의로 더하지 않는다.
 - 계약 변경 뒤 `python scripts/contracts.py`와 `node --test scripts/test_contracts.cjs`를 실행한다. 연도별 표는 `js/contracts.js`가 최신순으로 펼친다.

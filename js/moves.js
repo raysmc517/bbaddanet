@@ -27,6 +27,7 @@
   const state = { season: String(SEASONS[0]), type: "", team: "", month: "", search: "", shown: PAGE };
   let clubs = {}; // 구단 ID → {abbr, name}
   let events = [];
+  let request = 0; // 시즌을 빠르게 바꾸면 늦게 온 이전 응답을 버린다
   let scope = ""; // "transfers"면 이적만 받은 과거 시즌
 
   const teamLink = (id) => {
@@ -149,13 +150,16 @@
   }
 
   async function loadSeason() {
+    const version = ++request;
     $("status").textContent = "불러오는 중...";
     try {
       const data = await loadJson("data/moves_" + state.season + ".json");
+      if (version !== request) return;
       events = data.events;
       scope = data.scope || "";
       $("updatedText").textContent = data.updated ? "이동 기록 갱신: " + new Date(data.updated).toLocaleString("ko-KR") : "";
     } catch (error) {
+      if (version !== request) return;
       events = [];
       $("status").className = "status error";
       $("status").textContent = "이동 기록을 불러오지 못했습니다.";

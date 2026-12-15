@@ -127,6 +127,31 @@ window.BB = (function () {
   const visibleColumns = (columns, rows) =>
     columns.filter((column) => rows.some((row) => row[column.key] !== null && row[column.key] !== undefined));
 
+  // ---------- 표 정렬 머리글 (2026-12-15) ----------
+  // 정렬할 수 있는 열 제목은 버튼으로 만들어 Tab·Enter·Space로도 정렬할 수 있게 한다. 클릭은 바깥 th로 올라가 각 페이지가 처리한다.
+  const sortLabel = (label, mark) =>
+    '<button type="button" class="sort-button">' + escapeHtml(label) + '<span aria-hidden="true">' + (mark || "") + "</span></button>";
+  // 정렬하면 표를 새로 그려 초점과 가로 스크롤 위치가 사라진다. 다시 그린 뒤 같은 순서의 버튼·표로 되돌린다.
+  function keepSortFocus(root, event, render) {
+    const buttons = () => Array.from(root.querySelectorAll(".sort-button"));
+    const index = buttons().indexOf(event.target.closest("th").querySelector(".sort-button"));
+    const scroller = event.target.closest(".table-scroll");
+    const left = scroller ? scroller.scrollLeft : 0;
+    render();
+    const button = buttons()[index];
+    if (!button) return;
+    const next = button.closest(".table-scroll");
+    if (next) next.scrollLeft = left;
+    button.focus({ preventScroll: true });
+  }
+
+  // 원본 포지션 X는 '알 수 없음'이라 값이 없는 것으로 보여준다
+  const posText = (pos) => (pos && pos !== "X" ? pos : "-");
+
+  // 'AL East' → 'AL 동부', 'INT West' → 'INT 서부'. 방향이 아니면 그대로
+  const DIRECTIONS = { East: "동부", West: "서부", Central: "중부", North: "북부", South: "남부", Northeast: "북동부", Southwest: "남서부" };
+  const divisionLabel = (short) => String(short || "").split(" ").map((word) => DIRECTIONS[word] || word).join(" ");
+
   // ---------- 구단·구장 표시 ----------
   const has = (v) => v !== null && v !== undefined && v !== "";
   const TURF = { Grass: "천연잔디", "Artificial Turf": "인조잔디" };
@@ -241,5 +266,5 @@ window.BB = (function () {
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS };
+  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
 })();

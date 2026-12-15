@@ -4,12 +4,12 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson, venue, has } = window.BB;
+  const { escapeHtml, loadJson, venue, has, sortLabel, keepSortFocus, divisionLabel } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   // value: 정렬에 쓰는 값, text: 표시 문자열. left: 왼쪽 정렬 열
   const COLUMNS = [
-    { key: "division", label: "지구", left: true, value: (c) => c.divisionShort, text: (c) => escapeHtml(c.divisionShort || "-") },
+    { key: "division", label: "지구", left: true, value: (c) => c.divisionShort, text: (c) => escapeHtml(divisionLabel(c.divisionShort) || "-") },
     { key: "venue", label: "구장", left: true, value: (c) => c.venue.name, text: (c) => escapeHtml(c.venue.name || "-") },
     { key: "place", label: "위치", left: true, value: (c) => venue.place(c.venue), text: (c) => escapeHtml(venue.place(c.venue)) },
     { key: "first", label: "첫 시즌", desc: "구단 첫 시즌", asc: true, value: (c) => c.firstYear, text: (c) => (has(c.firstYear) ? c.firstYear : "-") },
@@ -64,7 +64,7 @@
     const divisions = [...new Set(data.clubs.filter((c) => !state.league || c.leagueAbbr === state.league).map((c) => c.divisionShort))].sort();
     $("divisionSelect").innerHTML =
       '<option value="">전체</option>' +
-      divisions.map((d) => '<option value="' + escapeHtml(d) + '">' + escapeHtml(d) + "</option>").join("");
+      divisions.map((d) => '<option value="' + escapeHtml(d) + '">' + escapeHtml(divisionLabel(d)) + "</option>").join("");
     if (!divisions.includes(state.division)) state.division = "";
     $("divisionSelect").value = state.division;
   }
@@ -90,7 +90,7 @@
       '<th class="' + classes + '" data-key="' + column.key + '"' +
       (column.desc ? ' title="' + escapeHtml(column.desc) + '"' : "") +
       ' aria-sort="' + (sorted ? (state.sortDir === "asc" ? "ascending" : "descending") : "none") + '">' +
-      escapeHtml(column.label) + mark + "</th>"
+      sortLabel(column.label, mark) + "</th>"
     );
   }
 
@@ -150,7 +150,7 @@
         state.sortKey = th.dataset.key;
         state.sortDir = !column || column.left || column.asc ? "asc" : "desc";
       }
-      render();
+      keepSortFocus($("tableHead"), event, render);
     });
   }
 

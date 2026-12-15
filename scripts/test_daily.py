@@ -28,6 +28,16 @@ class DailyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             daily.news_items("<rss><channel/></rss>")
 
+    def test_empty_days_are_hidden_except_the_latest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "index.json").write_text("[]", encoding="utf-8")
+            for day, rows in [("2025-09-28", "[{}]"), ("2026-11-17", "[]"), ("2026-12-13", "[]"), ("2026-12-14", "[]")]:
+                (root / f"{day}.json").write_text('{"games":' + rows + "}", encoding="utf-8")
+            self.assertEqual(daily.listed_dates(root), ["2026-12-14", "2025-09-28"])
+            (root / "2027-03-25.json").write_text('{"games":[{}]}', encoding="utf-8")
+            self.assertEqual(daily.listed_dates(root), ["2027-03-25", "2025-09-28"])
+
     def test_network_failure_preserves_games_and_news(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

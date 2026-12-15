@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson, has, hof } = window.BB;
+  const { escapeHtml, loadJson, has, hof, sortLabel, keepSortFocus } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   // value: 정렬에 쓰는 값. left: 왼쪽 정렬 열
@@ -130,7 +130,7 @@
       '<th class="' + classes + '" data-key="' + column.key + '"' +
       (column.desc ? ' title="' + escapeHtml(column.desc) + '"' : "") +
       ' aria-sort="' + (sorted ? (state.sortDir === "asc" ? "ascending" : "descending") : "none") + '">' +
-      escapeHtml(label) + mark + "</th>"
+      sortLabel(label, mark) + "</th>"
     );
   }
 
@@ -228,7 +228,7 @@
         state.sortKey = column.key;
         state.sortDir = column.left ? "asc" : "desc";
       }
-      render();
+      keepSortFocus($("tableHead"), event, render);
     });
   }
 

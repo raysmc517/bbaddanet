@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>빠따넷 · 용어 설명</title>
   <meta name="description" content="wOBA, wRC+, FIP, 간이 WAR 등 빠따넷에 나오는 야구 기록·세이버매트릭스 용어 설명">
-  <link rel="stylesheet" href="css/style.css?v=20261125-nav2">
+  <link rel="stylesheet" href="css/style.css?v=20261215-sort">
 </head>
 <body>
   <header class="site-header">
@@ -43,6 +43,7 @@
       <a href="#war">WAR</a>
       <a href="#statcast">Statcast</a>
       <a href="#standings-terms">순위</a>
+      <a href="#abbreviations">약어·기호</a>
       <a href="#constants">올해 리그 상수</a>
     </nav>
 
@@ -299,6 +300,49 @@
       </dl>
     </section>
 
+    <section class="glossary-section" id="abbreviations">
+      <h2>표 약어와 기호</h2>
+      <p class="page-note">선수 페이지의 연도별 성적 등에 나오는 줄임말입니다.</p>
+      <dl class="glossary-list">
+        <div id="tb">
+          <dt>루타 <span>TB, Total Bases</span></dt>
+          <dd><p>안타로 간 베이스의 합입니다. 단타 1, 2루타 2, 3루타 3, 홈런 4로 셉니다. 장타율의 분자입니다.</p></dd>
+        </div>
+        <div id="ibb">
+          <dt>고의4구 <span>IBB, Intentional Walk</span></dt>
+          <dd><p>투수 쪽에서 일부러 내준 볼넷입니다. 볼넷(BB)에 포함된 수이며, 타자 표에서는 얻은 수, 투수 표에서는 내준 수입니다.</p></dd>
+        </div>
+        <div id="hb">
+          <dt>몸에 맞는 공 <span>HB</span></dt>
+          <dd><p>투수가 타자를 맞혀 1루로 내보낸 횟수입니다.</p></dd>
+        </div>
+        <div id="go-ao">
+          <dt>땅볼/뜬공 아웃 비율 <span>GO/AO</span></dt>
+          <dd><p>땅볼 아웃을 뜬공 아웃으로 나눈 값입니다. 1보다 크면 땅볼 아웃이 더 많다는 뜻입니다. 좋고 나쁨이 아니라 타구 성향을 보여 줍니다.</p></dd>
+        </div>
+        <div id="hld">
+          <dt>홀드 <span>HLD</span></dt>
+          <dd><p>앞선 상황에 구원 등판해 리드를 지킨 채 다음 투수에게 넘긴 기록입니다. 세이브와 달리 경기를 끝내지 않은 투수에게 줍니다.</p></dd>
+        </div>
+        <div id="svo">
+          <dt>세이브 기회 <span>SVO, Save Opportunity</span></dt>
+          <dd><p>세이브를 올릴 수 있는 상황에 등판한 횟수입니다. 세이브(SV)를 이 값으로 나누면 세이브 성공률입니다.</p></dd>
+        </div>
+        <div id="cg-sho">
+          <dt>완투·완봉 <span>CG, SHO</span></dt>
+          <dd><p>완투(CG)는 선발 투수가 혼자 경기를 끝까지 던진 것이고, 완봉(SHO)은 그중 한 점도 내주지 않은 것입니다.</p></dd>
+        </div>
+        <div id="np">
+          <dt>투구 수 <span>NP, Number of Pitches</span></dt>
+          <dd><p>던진 공의 수입니다. 원본에 값이 없는 옛 시즌은 -로 표시합니다.</p></dd>
+        </div>
+        <div id="ped-mark">
+          <dt>이름 뒤 * <span>금지약물 징계</span></dt>
+          <dd><p>MLB·마이너리그의 공식 금지약물 징계 기록이 있는 선수입니다. 징계 없이 이름만 거론된 선수에게는 붙이지 않으며, 징계 내용은 선수 페이지에 있습니다.</p></dd>
+        </div>
+      </dl>
+    </section>
+
     <section class="glossary-section" id="constants">
       <h2>올해 리그 상수</h2>
       <p class="page-note">wOBA·wRC+·FIP·간이 WAR는 시즌·리그마다 그 해의 득점 환경으로 상수를 다시 구합니다. 아래는 빠따넷이 계산에 쓴 MLB 값입니다.</p>
@@ -312,7 +356,7 @@
     </div>
   </footer>
 
-  <script src="js/common.js?v=20261125-nav"></script>
+  <script src="js/common.js?v=20261215-sort"></script>
   <script src="js/glossary.js?v=20261125-a11y"></script>
 </body>
 </html>
