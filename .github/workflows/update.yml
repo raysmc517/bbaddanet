@@ -1,6 +1,7 @@
 # 빠따넷 일일 갱신과 GitHub Pages 배포
 #
-# - 매일 한국 시간 09:00·14:00(UTC 00:00·05:00)에 최근 성적·경기 결과·뉴스를 갱신한다.
+# - 매일 한국 시간 09:17·14:17(UTC 00:17·05:17)에 최근 성적·경기 결과·뉴스를 갱신한다.
+#   GitHub 예약은 정각에 몰려 크게 늦어지므로 17분으로 비켜 둔다(2026-12-15 사용자 결정, 효과는 1~2주 관찰).
 #   수집 당시 진행 중인 경기는 진행 중으로 표시한다. GitHub 예약은 정각 실행·배포를 보장하지 않는다.
 # - 끝난 시즌, 은퇴 선수(past_players.py), 과거 커리어(careers.py --refresh)는 거의 바뀌지 않으므로 여기서 돌리지 않는다.
 # - 최근 시즌 순위(standings.py --current-season)와 MLB 구단 선수단(rosters.py --current-season)도 매일 받는다.
@@ -12,8 +13,8 @@ name: 일일 갱신·배포
 
 on:
   schedule:
-    - cron: "0 0 * * *"
-    - cron: "0 5 * * *"
+    - cron: "17 0 * * *"
+    - cron: "17 5 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -105,7 +106,7 @@ jobs:
         run: |
           set +e
           code=0
-          if [ "$(date -u +%u)" = "1" ] && [ "${{ github.event.schedule }}" != "0 5 * * *" ]; then
+          if [ "$(date -u +%u)" = "1" ] && [ "${{ github.event.schedule }}" != "17 5 * * *" ]; then
             python scripts/awards.py || code=1
             python scripts/teams.py || code=1
             python scripts/contract_sources.py || code=1

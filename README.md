@@ -1,6 +1,6 @@
 # 빠따넷 (bbaddanet)
 
-**사이트 바로가기: https://raysmc517.github.io/bbaddanet/** (매일 한국 시간 09:00·14:00 예약 자동 갱신)
+**사이트 바로가기: https://raysmc517.github.io/bbaddanet/** (매일 한국 시간 09:17·14:17 예약 자동 갱신)
 
 MLB, MiLB, NPB, KBO 선수의 성적과 세이버매트릭스 지표를 한곳에서 조회하는 웹사이트입니다.
 MiLB 성적은 MLB Pipeline 유망주 랭킹과 연결해 유망주의 순위와 마이너리그 성적을 함께 보여줍니다.
@@ -130,7 +130,7 @@ python -m http.server 8000
 
 | 언제 | 하는 일 |
 |---|---|
-| 매일 한국 시간 09:00·14:00 (UTC 00:00·05:00) 예약 | 최근 시즌 성적(`build.py --current-season`)·순위·선수단·경기 결과·뉴스·Statcast·투구 위치 등을 수집·계산하고, 바뀐 `data/`를 커밋한 뒤 GitHub Pages에 배포 |
+| 매일 한국 시간 09:17·14:17 (UTC 00:17·05:17) 예약 | 최근 시즌 성적(`build.py --current-season`)·순위·선수단·경기 결과·뉴스·Statcast·투구 위치 등을 수집·계산하고, 바뀐 `data/`를 커밋한 뒤 GitHub Pages에 배포 |
 | `main`에 push | 수집 없이 배포만 |
 | Actions 탭에서 직접 실행 | 수집과 배포 |
 
