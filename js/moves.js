@@ -33,7 +33,7 @@
   const teamLink = (id) => {
     const club = clubs[id];
     if (!club) return '<span class="muted">-</span>';
-    return '<a class="move-team" href="team.html?id=' + id + '" title="' + escapeHtml(club.name) + '">' + escapeHtml(club.abbr) + "</a>";
+    return '<a class="move-team" href="team.html?id=' + id + '" title="' + escapeHtml(club.name) + '">' + window.BB.teamLogo(id, 16) + escapeHtml(club.abbr) + "</a>";
   };
   const playerLink = (p) => {
     const name = escapeHtml(p.name || "-");
@@ -48,10 +48,16 @@
     switch (event.type) {
       case "trade": {
         // 구단마다 "영입" 줄을 만든다 (그 구단으로 간 선수들)
+        // 선수를 받지 않은 구단도 원문에서 찾은 대가(현금·추후 지명 등)가 있으면 "영입" 줄을 둔다.
+        // 그 구단이 보낸 선수의 맞은편 문장에서 찾으므로 두 구단 트레이드에서만 판단한다. 못 찾으면 줄을 만들지 않는다.
         const lines = event.teams.map((team) => {
           const gets = p.filter((item) => item.to === team);
-          if (!gets.length) return "";
-          return '<li>' + teamLink(team) + ' <span class="muted">영입</span> ' + names(gets) + "</li>";
+          if (gets.length) return '<li>' + teamLink(team) + ' <span class="muted">영입</span> ' + names(gets) + "</li>";
+          const sent = event.teams.length === 2 ? p.find((item) => item.from === team) : null;
+          const pay = sent ? window.BB.tradePay.of(event.desc, sent.name) : [];
+          if (!pay.length) return "";
+          return '<li>' + teamLink(team) + ' <span class="muted">영입</span> ' +
+            pay.map((key) => '<span class="pay-badge">' + escapeHtml(window.BB.tradePay.label(key)) + "</span>").join(" ") + "</li>";
         }).join("");
         return '<div class="move-title">' + event.teams.map(teamLink).join(' <span class="muted">↔</span> ') + "</div>" +
           '<ul class="move-lines">' + lines + "</ul>" +

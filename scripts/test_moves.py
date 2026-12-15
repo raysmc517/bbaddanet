@@ -43,6 +43,44 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual(events[0]["players"][0]["from"], 1)
 
 
+def trade_event(desc, players):
+    return {"date": "2026-08-03", "type": "trade", "desc": desc, "teams": [138, 158], "players": players}
+
+
+class TradeDetailsTest(unittest.TestCase):
+    def test_swap_lists_opposite_players_only(self):
+        a = {"id": 1, "name": "A", "page": 1, "from": 138, "to": 158}
+        b = {"id": 2, "name": "B", "page": 1, "from": 158, "to": 138}
+        mate = {"id": 3, "name": "C", "page": 0, "from": 138, "to": 158}  # A와 같은 방향으로 간 동료는 상대가 아니다
+        event = trade_event("St. Louis Cardinals traded RHP A and C to Milwaukee Brewers for OF B.", [a, b, mate])
+        self.assertEqual(moves.trade_details(event, a), {"with": [[2, "B", 1]]})
+        self.assertEqual(moves.trade_details(event, b), {"with": [[1, "A", 1], [3, "C", 0]]})
+
+    def test_cash_only_trade(self):
+        x = {"id": 1, "name": "Armando Zerpa", "page": 1, "from": 139, "to": 119}
+        event = trade_event("Tampa Bay Rays traded LHP Armando Zerpa to Los Angeles Dodgers for cash.", [x])
+        self.assertEqual(moves.trade_details(event, x), {"pay": ["cash"]})
+
+    def test_cash_goes_to_the_side_receiving_it(self):
+        # 보스턴이 Betts와 현금을 보내고 Verdugo를 받았다: Verdugo 쪽 맞은편에만 현금이 있다
+        betts = {"id": 1, "name": "Mookie Betts", "page": 1, "from": 111, "to": 119}
+        verdugo = {"id": 2, "name": "Alex Verdugo", "page": 1, "from": 119, "to": 111}
+        event = trade_event("Boston Red Sox traded RF Mookie Betts and cash to Los Angeles Dodgers for LF Alex Verdugo.", [betts, verdugo])
+        self.assertEqual(moves.trade_details(event, betts), {"with": [[2, "Alex Verdugo", 1]]})
+        self.assertEqual(moves.trade_details(event, verdugo), {"with": [[1, "Mookie Betts", 1]], "pay": ["cash"]})
+
+    def test_named_later_and_bonus_pool(self):
+        x = {"id": 1, "name": "Michael Knorr", "page": 1, "from": 117, "to": 114}
+        event = trade_event("Houston Astros traded RHP Michael Knorr to Cleveland Guardians for a player to be named later "
+                            "and International Bonus Pool Money.", [x])
+        self.assertEqual(moves.trade_details(event, x), {"pay": ["ptbnl", "intl"]})
+
+    def test_one_sided_record_has_no_details(self):
+        x = {"id": 1, "name": "Adriano Marrero", "page": 1, "from": 146, "to": 119}
+        event = trade_event("Miami Marlins traded RHP Adriano Marrero to Los Angeles Dodgers.", [x])
+        self.assertEqual(moves.trade_details(event, x), {})
+
+
 class ArrivalsTest(unittest.TestCase):
     def test_latest_arrival_kept_and_departures_ignored(self):
         older = [{"date": "2025-07-30", "type": "trade", "players": [{"id": 1, "from": 10, "to": 20}]}]

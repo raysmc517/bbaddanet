@@ -24,24 +24,58 @@
 
   const currentSeason = loadJson("data/meta.json").then((meta) => ({ meta, season: meta.leagues.find((l) => l.id === "mlb").seasons[0] }));
 
-  // 가장 최근 시즌의 MLB 지구 1위 6팀. 아메리칸리그·내셔널리그로 나눈다
+  // 팀 순위: 가장 최근 시즌의 MLB 지구 1위 6팀 또는 와일드카드 진출권 6팀(리그당 3팀).
+  // 옆 '개인 순위'의 타자/투수 버튼과 같은 모양의 버튼으로 바꿔 본다(2026-12-15 사용자 결정 A안).
+  let standingView = "division";
+  const teamRow = (label, t, extra) => {
+    const pct = t.W + t.L ? fmt.rate(t.W / (t.W + t.L)) : "-";
+    return "<li>" + label + logo(t) + '<a class="home-team" href="team.html?id=' + t.id + '">' + esc(t.name) + "</a>" +
+      '<span class="home-record">' + t.W + "-" + t.L + ' <span class="muted">' + pct + "</span>" + (extra || "") + "</span></li>";
+  };
+  // 와일드카드 승차: 진출권 안쪽 팀은 음수로 저장돼 있어 +를 붙인다(js/standings.js와 같은 표기). 3위는 기준이라 '-'
+  const wcBack = (value) => (value === null || value === undefined || value === 0 ? "-" : value < 0 ? "+" + (-value).toFixed(1) : value.toFixed(1));
+
+  function renderStandings(mlb, season) {
+    const wc = standingView === "wc";
+    const leagues = mlb.leagues.map((league) => {
+      let rows;
+      if (wc) {
+        const cut = league.wildCards || 3;
+        rows = league.divisions.flatMap((division) => division.teams)
+          .filter((t) => typeof t.wcRank === "number" && t.wcRank <= cut)
+          .sort((a, b) => a.wcRank - b.wcRank)
+          .map((t) => teamRow('<span class="home-wc-rank">WC' + t.wcRank + "</span>", t, '<span class="home-gb" title="와일드카드 3위와의 승차">' + wcBack(t.wcGB) + "</span>"))
+          .join("");
+      } else {
+        rows = league.divisions.map((division) => {
+          const word = String(division.short || "").split(" ").pop();
+          return teamRow('<span class="home-division">' + esc(DIRECTIONS[word] || word) + "</span>", division.teams[0]);
+        }).join("");
+      }
+      return '<section class="home-league"><h4>' + esc(league.name) + '</h4><ul class="home-leaders">' + (rows || '<li class="muted">와일드카드 순위 없음</li>') + "</ul></section>";
+    });
+    const caption = wc ? season + " MLB 와일드카드 진출권 (리그당 3팀) · 오른쪽 숫자는 3위와의 승차" : season + " MLB 지구 1위";
+    $("homeStandings").innerHTML = '<p class="muted">' + caption + "</p>" + '<div class="home-leagues">' + leagues.join("") + "</div>";
+    hideBrokenLogos($("homeStandings"));
+    $("homeMoreStandings").href = "standings.html" + (wc ? "?view=wc" : "");
+  }
+
   async function standings() {
     const { meta, season } = await currentSeason;
     const data = await loadJson("data/standings_" + season + ".json");
     const mlb = data.levels.find((level) => level.id === "mlb");
-    const leagues = mlb.leagues.map((league) => {
-      const rows = league.divisions.map((division) => {
-        const t = division.teams[0];
-        const word = String(division.short || "").split(" ").pop();
-        const pct = t.W + t.L ? fmt.rate(t.W / (t.W + t.L)) : "-";
-        return '<li><span class="home-division">' + esc(DIRECTIONS[word] || word) + "</span>" + logo(t) +
-          '<a class="home-team" href="team.html?id=' + t.id + '">' + esc(t.name) + "</a>" +
-          '<span class="home-record">' + t.W + "-" + t.L + ' <span class="muted">' + pct + "</span></span></li>";
-      }).join("");
-      return '<section class="home-league"><h4>' + esc(league.name) + '</h4><ul class="home-leaders">' + rows + "</ul></section>";
+    const buttons = $("homeStandingSwitch").querySelectorAll("button");
+    const sync = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === standingView)));
+    $("homeStandingSwitch").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button || button.dataset.value === standingView) return;
+      standingView = button.dataset.value;
+      sync();
+      renderStandings(mlb, season);
     });
-    $("homeStandings").innerHTML = '<p class="muted">' + season + " MLB 지구 1위</p>" + '<div class="home-leagues">' + leagues.join("") + "</div>";
-    hideBrokenLogos($("homeStandings"));
+    sync();
+    $("homeStandingSwitch").hidden = false;
+    renderStandings(mlb, season);
     $("updatedText").textContent = "데이터 갱신: " + kst(meta.updated) + " (한국 시간)";
   }
 

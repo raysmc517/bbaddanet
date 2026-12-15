@@ -290,8 +290,9 @@ def main():
     ok = players_ok and ok
 
     if latest:
-        write_json(DATA / "milb" / "prospects.json", prospects.build_page(latest, history, careers, SEASONS[0]))
-        meta["prospects"] = {"week": latest["week"], "date": latest["date"]}
+        checked = prospects.checked_date(DATA / "milb" / "pipeline")
+        write_json(DATA / "milb" / "prospects.json", prospects.build_page(latest, history, careers, SEASONS[0], checked))
+        meta["prospects"] = {"week": latest["week"], "date": latest["date"], "checked": checked}
     write_json(DATA / "meta.json", meta)
     try:
         print(f"검색 색인 {search_index.build(DATA)}명")

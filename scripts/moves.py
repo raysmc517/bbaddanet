@@ -16,6 +16,7 @@ data/moves_{시즌}.json 하나로 만든다. 외부 요청은 하지 않는다.
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -74,6 +75,59 @@ def assemble(files):
     return result
 
 
+# 트레이드 대가(선수가 아닌 것). 원문(영문) 설명에서 찾는다. js/moves.js의 CONSIDERATIONS와 같게 유지한다.
+# 원본에 대가 전용 필드가 없어 문장으로만 알 수 있다. 금액·실제 지명 선수는 만들지 않는다.
+CONSIDERATIONS = [
+    ("cash", re.compile(r"\bcash\b", re.I)),
+    ("ptbnl", re.compile(r"to be named later", re.I)),
+    ("future", re.compile(r"future considerations", re.I)),
+    ("intl", re.compile(r"international (bonus|signing|slot)|bonus pool", re.I)),
+    ("draft", re.compile(r"draft pick|competitive balance|round pick", re.I)),
+]
+
+
+def counterpart_text(desc, name):
+    """원문 "A traded X to B for Y."에서 이 선수의 맞은편(받은 쪽) 문장. 선수 이름을 못 찾거나 for가 없으면 None.
+
+    X 쪽 선수의 맞은편은 Y, Y 쪽 선수의 맞은편은 X다. 같은 문장에 for가 여러 번이면 첫 번째에서 나눈다.
+    """
+    parts = re.split(r"\sfor\s", desc or "", maxsplit=1)
+    if len(parts) < 2 or not name:
+        return None
+    left, right = parts
+    if name in left:
+        return right
+    if name in right:
+        return left
+    return None
+
+
+def considerations(text):
+    """문장 → 대가 종류 목록 (CONSIDERATIONS 순서). 없으면 빈 목록."""
+    return [key for key, pattern in CONSIDERATIONS if text and pattern.search(text)]
+
+
+def trade_details(event, player):
+    """트레이드 소식에서 이 선수의 상대 선수와 대가. {"with": [[ID, 이름, 페이지 여부]], "pay": [...]} (없는 키는 뺀다).
+
+    상대 선수는 같은 트레이드에서 반대 방향(이 선수가 간 구단 → 떠난 구단)으로 간 선수만 넣는다.
+    세 구단 이상 트레이드도 이 기준으로 직접 맞바뀐 선수만 남고, 선수끼리 1:1로 짝짓지 않는다.
+    """
+    result = {}
+    partners = [
+        [other["id"], other.get("name", ""), other.get("page", 0)]
+        for other in event["players"]
+        if other["id"] != player["id"] and player.get("from") and player.get("to")
+        and other.get("from") == player["to"] and other.get("to") == player["from"]
+    ]
+    if partners:
+        result["with"] = partners
+    pay = considerations(counterpart_text(event.get("desc", ""), player.get("name", "")))
+    if pay:
+        result["pay"] = pay
+    return result
+
+
 ARRIVALS = ("trade", "sign", "claim")
 
 
@@ -113,10 +167,13 @@ def save_arrivals():
             if event["type"] not in ("trade", "sign", "claim", "release", "fa"):
                 continue
             for player in event["players"]:
-                histories.setdefault(str(player["id"]), []).append({
+                row = {
                     "date": event["date"], "type": event["type"],
                     "from": player.get("from"), "to": player.get("to"),
-                })
+                }
+                if event["type"] == "trade":
+                    row.update(trade_details(event, player))  # 상대 선수(with)·대가(pay). 없으면 키가 없다
+                histories.setdefault(str(player["id"]), []).append(row)
     for rows in histories.values():
         rows.sort(key=lambda row: (row["date"], row["type"]), reverse=True)
     write(DATA / "player_moves.json", histories)

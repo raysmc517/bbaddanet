@@ -52,9 +52,49 @@
       $("newsFeed").innerHTML = news.items.map((item) => '<li><a href="' + window.BB.safeHref(item.url) + '" target="_blank" rel="noopener">' + esc(item.title) +
         '</a><p class="muted">보도 · ' + esc(item.source) + " · " + time(item.published) + ' (한국 시간)</p></li>').join("");
     } catch (_) { $("newsFeed").textContent = "뉴스 자료를 불러오지 못했습니다."; }
-    const favorites = window.BB.favorites.read();
-    $("favoriteStats").innerHTML = favorites.players.length ? favorites.players.map((p) => '<a class="favorite-stat" href="player.html?id=' + p.id + '">' + esc(p.name) + ' 성적</a>').join(" · ") :
-      '<a href="search.html">선수를 찾아 관심 선수로 설정하세요.</a>';
   }
+
+  // 관심 목록 (2026-12-15 사용자 요청: '선수 성적' 칸을 관심 목록으로). 경기·뉴스와 따로 그려 한쪽이 실패해도 보인다.
+  // 관심 선수는 가장 최근 시즌 MLB 기록이 있으면 핵심 기록 한 줄을 붙인다. 마이너·은퇴 선수는 이름만 둔다.
+  const chip = (label, extra) => '<li>' + label + (extra ? ' <span class="muted">' + extra + "</span>" : "") + "</li>";
+  async function renderFavorites() {
+    const favorites = window.BB.favorites.read();
+    const box = $("favoriteBox");
+    const teams = favorites.teams.length
+      ? '<ul class="favorite-chips">' + favorites.teams.map((t) => chip(window.BB.teamLogo(t.id, 20) + '<a href="team.html?id=' + t.id + '">' + esc(t.name) + "</a>")).join("") + "</ul>" +
+        '<p class="page-note">아래 경기 결과에서 \'관심 팀 경기만\'을 켜면 이 팀들의 경기만 모아 봅니다.</p>'
+      : '<p class="muted">관심 팀이 없습니다. <a href="teams.html">구단 페이지</a>에서 ☆ 관심 팀을 추가하세요.</p>';
+    const playersHtml = (lines) => favorites.players.length
+      ? '<ul class="favorite-chips">' + favorites.players.map((p) => chip('<a href="player.html?id=' + p.id + '">' + esc(p.name) + "</a>", lines[p.id])).join("") + "</ul>"
+      : '<p class="muted">관심 선수가 없습니다. <a href="search.html">선수 검색</a>으로 선수 페이지에서 ☆ 관심 선수를 추가하세요.</p>';
+    const draw = (lines, season) => {
+      box.innerHTML = '<p class="favorite-group">관심 팀</p>' + teams + '<p class="favorite-group">관심 선수' + (season ? ' <span class="muted">(' + season + " MLB 기록)</span>" : "") + "</p>" + playersHtml(lines);
+    };
+    draw({}, null);
+    if (!favorites.players.length) return;
+    try {
+      const meta = await loadJson("data/meta.json");
+      const season = meta.leagues.find((l) => l.id === "mlb").seasons[0];
+      const [batting, pitching] = await Promise.all([
+        loadJson("data/mlb/batting_" + season + ".json"), loadJson("data/mlb/pitching_" + season + ".json")]);
+      const { fmt } = window.BB;
+      const num = (v, f) => (typeof v === "number" ? f(v) : "-");
+      const lines = {};
+      favorites.players.forEach((p) => {
+        const parts = [];
+        const b = batting.players.find((row) => String(row.id) === String(p.id));
+        const pi = pitching.players.find((row) => String(row.id) === String(p.id));
+        if (b) parts.push("OPS " + num(b.OPS, fmt.rate) + " · " + num(b.HR, fmt.int) + "홈런");
+        if (pi) parts.push("ERA " + num(pi.ERA, fmt.dec2) + " · " + num(pi.SO, fmt.int) + "탈삼진");
+        if (parts.length) lines[p.id] = parts.join(" / ");
+      });
+      draw(lines, season);
+    } catch (_) {
+      // 기록을 못 받아도 이름 목록은 이미 그렸다
+    }
+  }
+
+  renderFavorites();
+  window.addEventListener("storage", renderFavorites);
   init();
 })();

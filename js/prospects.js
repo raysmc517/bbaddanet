@@ -153,7 +153,8 @@
     $("status").className = "status";
     $("status").textContent =
       "MLB Pipeline " + (isTop100 ? "Top 100" : team.name + " Top 30") +
-      " · " + weekLabel(data.week) + " (" + data.date + " 기준) · " + rows.length + "명";
+      " · " + weekLabel(data.week) + " · 순위 " + data.date + " 기준" +
+      (data.checked && data.checked !== data.date ? " (" + data.checked + " 확인, 변동 없음)" : "") + " · " + rows.length + "명";
     writeUrl();
   }
 

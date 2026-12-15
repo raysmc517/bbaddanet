@@ -1,6 +1,7 @@
 """MLB Pipeline 유망주 랭킹의 주차별 스냅샷과 유망주 페이지용 데이터.
 
-data/milb/pipeline/latest.json   가장 최근에 받아온 랭킹 (주 1회 갱신)
+data/milb/pipeline/latest.json   가장 최근에 받아온 랭킹 (매일 확인, 바뀌었을 때만 저장)
+data/milb/pipeline/checked.json  마지막으로 랭킹을 확인한 날짜
 data/milb/pipeline/history.json  주차별 순위 기록 (순위 변동 계산용)
 data/milb/prospects.json         유망주 페이지가 읽는 파일 (랭킹 + 올 시즌 성적, 매일 갱신)
 """
@@ -49,23 +50,37 @@ def _collect(season):
 
 
 def refresh(folder, write_json, season, force=False):
-    """이번 주 랭킹이 없으면 받아온다. (latest, history, 성공 여부)를 돌려준다."""
+    """랭킹을 하루 한 번 확인한다. (latest, history, 성공 여부)를 돌려준다.
+
+    2026-12-15 사용자 결정: 주 1회 대신 매일 순위 변동만 확인한다.
+    - 같은 날(UTC)에 이미 확인했으면 다시 받지 않는다(하루 두 번 예약 중 두 번째는 건너뜀). checked.json에 확인일을 둔다.
+    - 같은 주에 받은 랭킹과 내용이 같으면 파일을 바꾸지 않는다. 바뀌었으면 이번 주 스냅샷을 새 랭킹으로 바꾼다.
+    - 새 주의 첫 확인은 내용이 같아도 그 주 스냅샷을 남긴다. 그래서 순위 변동(▲▼)은 계속 '지난주 대비'다.
+    """
     latest_path = folder / "latest.json"
     history_path = folder / "history.json"
+    checked_path = folder / "checked.json"
     latest = _read(latest_path, None)
     history = _read(history_path, [])
     week = current_week()
+    today = date.today().isoformat()
     ok = True
 
-    if latest and latest["week"] == week and not force:
-        print(f"  이번 주({week}) 랭킹이 이미 있어 다시 받지 않음")
+    if _read(checked_path, {}).get("date") == today and latest and not force:
+        print(f"  오늘({today}) 랭킹을 이미 확인해 다시 받지 않음")
     else:
         try:
-            latest = {"week": week, "date": date.today().isoformat(), **_collect(season)}
-            write_json(latest_path, latest)
-            count = sum(len(team["players"]) for team in latest["teams"])
-            print(f"  {week} 랭킹: Top 100 {len(latest['top100'])}명, 팀별 {count}명")
-        except Exception as error:  # 실패하면 지난 랭킹을 그대로 쓴다
+            ranking = _collect(season)
+            same = latest and latest["week"] == week and {k: latest.get(k) for k in ranking} == ranking
+            if same:
+                print(f"  {today} 확인: 이번 주({week}) 랭킹과 같아 그대로 둠")
+            else:
+                latest = {"week": week, "date": today, **ranking}
+                write_json(latest_path, latest)
+                count = sum(len(team["players"]) for team in latest["teams"])
+                print(f"  {week} 랭킹 저장({today}): Top 100 {len(latest['top100'])}명, 팀별 {count}명")
+            write_json(checked_path, {"date": today})
+        except Exception as error:  # 실패하면 지난 랭킹을 그대로 쓰고, 확인일도 바꾸지 않아 다음 예약에서 다시 받는다
             ok = False
             print(f"  [실패] Pipeline 랭킹: {error}", file=sys.stderr)
 
@@ -127,8 +142,13 @@ def _season_line(career, position, season):
     return None
 
 
-def build_page(latest, history, careers, season):
-    """유망주 페이지가 읽을 데이터."""
+def checked_date(folder):
+    """마지막으로 랭킹을 확인한 날짜. 기록이 없으면 None."""
+    return _read(folder / "checked.json", {}).get("date")
+
+
+def build_page(latest, history, careers, season, checked=None):
+    """유망주 페이지가 읽을 데이터. checked: 마지막 확인일(랭킹이 안 바뀌어도 매일 바뀐다)."""
     previous = history[-2] if len(history) >= 2 else None
 
     def rows(players, previous_rank):
@@ -150,6 +170,7 @@ def build_page(latest, history, careers, season):
     return {
         "week": latest["week"],
         "date": latest["date"],
+        "checked": checked or latest["date"],
         "season": season,
         "previousWeek": previous["week"] if previous else None,
         "top100": rows(latest["top100"], lambda player: previous["top100"].get(str(player["id"]))),

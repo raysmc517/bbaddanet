@@ -10,6 +10,9 @@
   --header-bg: #14301f;
   --header-text: #f3f7f2;
   --sorted-bg: #eef6f0;
+  --row-alt: #f8faf7;
+  --tone-pos: #1f7a4a;
+  --tone-neg: #b8322d;
   --radius: 8px;
 }
 
@@ -26,6 +29,9 @@
     --header-bg: #0c1a12;
     --header-text: #e6ece6;
     --sorted-bg: #1d2c23;
+    --row-alt: #1c241e;
+    --tone-pos: #6cc493;
+    --tone-neg: #f08a80;
   }
 }
 
@@ -45,6 +51,15 @@ body {
   font-size: 15px;
   line-height: 1.5;
 }
+
+/* 링크 기본 모양: 브라우저 기본 파랑·보라 밑줄 대신 사이트 색을 쓴다 (2026-12-15 UI 개선).
+   :where()로 우선순위를 0으로 둬서 기존 개별 링크 규칙이 그대로 이긴다. */
+:where(a) { color: var(--accent); text-decoration: none; }
+:where(a):hover { text-decoration: underline; }
+
+/* 페이지 제목 */
+.wrap > h1 { margin: 22px 0 4px; font-size: clamp(22px, 3vw, 28px); letter-spacing: -0.02em; line-height: 1.25; }
+.wrap > h1 + .page-note { margin-top: 0; }
 
 .wrap {
   max-width: 1240px;
@@ -236,6 +251,9 @@ table.stats {
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
+/* 줄무늬: 짝수 줄 배경을 변수로 두어 고정 열(순위·이름)도 같은 색을 쓰게 한다 */
+.stats tbody tr:nth-child(even) { --row-bg: var(--row-alt); }
+.stats tbody td { background: var(--row-bg, transparent); }
 .stats tbody tr:last-child td { border-bottom: 0; }
 .stats thead th {
   position: sticky;
@@ -277,7 +295,7 @@ table.stats {
 .stats .col-name {
   position: sticky;
   z-index: 1;
-  background: var(--surface);
+  background: var(--row-bg, var(--surface));
 }
 .stats thead .col-rank,
 .stats thead .col-name {
@@ -562,7 +580,7 @@ table.stats {
   left: 0;
   text-align: left;
   font-weight: 700;
-  background: var(--surface);
+  background: var(--row-bg, var(--surface));
   border-right: 1px solid var(--border);
 }
 .stats.career thead .col-season { background: var(--surface-alt); }
@@ -1275,3 +1293,44 @@ table.stats {
 .glossary-constants th:first-child, .glossary-constants td:last-child { text-align: left; }
 .glossary-constants td:last-child { color: var(--text-sub); white-space: normal; }
 .metric-help dt a { color: inherit; }
+
+/* ---------- 2026-12-15 1차 화면 개선 ---------- */
+/* 좋고 나쁨이 있는 수치 (순위표 득실·기대 승패 차이·연속) */
+.stats td.tone-pos { color: var(--tone-pos); }
+.stats td.tone-neg { color: var(--tone-neg); }
+
+/* MLB 구단 로고 (js/common.js teamLogo). 이름 앞에 작게 둔다 */
+.mlb-logo { display: inline-flex; vertical-align: middle; margin-right: 6px; flex: none; }
+.mlb-logo img { display: block; }
+.stats .col-name .mlb-logo { margin-right: 8px; }
+.move-team .mlb-logo { margin-right: 3px; }
+.move-team .mlb-logo img { width: 16px; height: 16px; }
+
+/* 트레이드 대가 (현금·추후 지명 등) */
+.pay-badge {
+  display: inline-block; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-alt); color: var(--text-sub); font-size: 12px; line-height: 20px;
+}
+
+/* 선수 페이지 맥락 표: 글자 열은 머리글과 본문을 모두 왼쪽에 맞춘다 */
+.context-card .stats th:first-child { text-align: left; }
+#playerTransfers .stats th, #playerTransfers .stats td { text-align: left; }
+#playerTransfers .stats td:last-child { white-space: normal; min-width: 220px; }
+
+/* 대문 팀 순위: 지구 1위 / 와일드카드 전환 */
+.home-wc-rank { display: inline-block; min-width: 34px; color: var(--text-sub); font-size: 12px; font-weight: 700; }
+.home-gb { margin-left: 6px; color: var(--text-sub); font-size: 12px; }
+
+/* 경기·뉴스의 관심 목록 */
+.favorite-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; padding: 0; list-style: none; }
+.favorite-chips li {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--border);
+  border-radius: 999px; background: var(--surface);
+}
+.favorite-chips .muted { font-size: 12px; }
+.favorite-group { margin: 4px 0 2px; font-size: 13px; font-weight: 700; color: var(--text-sub); }
+
+@media (max-width: 640px) {
+  .stats .col-name .mlb-logo img { width: 18px; height: 18px; }
+  .stats .col-name .mlb-logo { margin-right: 6px; }
+}

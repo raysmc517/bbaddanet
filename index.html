@@ -46,9 +46,13 @@
       <h2 id="mainFeatures" class="home-heading">한눈에 보기</h2>
       <div class="home-main">
         <article class="home-card">
-          <header><h3><a href="standings.html">순위</a></h3><p>MLB·AAA~Single-A 리그·지구별 순위, 와일드카드, 기대 승패</p></header>
+          <header><h3><a href="standings.html">팀 순위</a></h3><p>MLB 지구 1위와 와일드카드. 마이너리그 순위·기대 승패는 순위 페이지에서</p></header>
+          <div class="segmented home-switch" id="homeStandingSwitch" role="group" aria-label="지구 1위 또는 와일드카드" hidden>
+            <button type="button" data-value="division">지구 1위</button>
+            <button type="button" data-value="wc">와일드카드</button>
+          </div>
           <div id="homeStandings" class="home-preview" aria-busy="true">불러오는 중…</div>
-          <a class="home-more" href="standings.html">전체 순위 보기 →</a>
+          <a class="home-more" id="homeMoreStandings" href="standings.html">전체 팀 순위 보기 →</a>
         </article>
         <article class="home-card">
           <header><h3><a href="leaderboard.html">개인 순위</a></h3><p>부문별 상위 3명. 전체 순위와 세이버 지표는 리더보드에서</p></header>

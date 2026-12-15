@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const { escapeHtml, loadJson, fmt, has, sortLabel, keepSortFocus, divisionLabel } = window.BB;
+  const { escapeHtml, loadJson, fmt, has, sortLabel, keepSortFocus, divisionLabel, teamLogo } = window.BB;
   const $ = (id) => document.getElementById(id);
 
   const FALLBACK_SEASONS = [2026, 2025, 2024];
@@ -24,6 +24,8 @@
   const signed = (value) => (!has(value) ? "-" : value > 0 ? "+" + value : String(value));
   const diff = (t) => (has(t.RS) && has(t.RA) ? t.RS - t.RA : null);
   const luck = (t) => (has(t.xW) ? t.W - t.xW : null);
+  // 좋고 나쁨이 있는 열의 색: 양수·연승은 초록, 음수·연패는 빨강 (2026-12-15 UI 개선)
+  const toneOf = (value) => (!has(value) || value === 0 ? "" : value > 0 ? "tone-pos" : "tone-neg");
 
   function streak(code) {
     const match = /^([WL])(\d+)$/.exec(code || "");
@@ -50,12 +52,12 @@
     { key: "home", label: "홈", value: (t) => (t.home ? t.home[0] / Math.max(t.home[0] + t.home[1], 1) : null), text: (t) => record(t.home) },
     { key: "away", label: "원정", value: (t) => (t.away ? t.away[0] / Math.max(t.away[0] + t.away[1], 1) : null), text: (t) => record(t.away) },
     { key: "last10", label: "최근 10", desc: "최근 10경기 승패", value: (t) => (t.last10 ? t.last10[0] : null), text: (t) => record(t.last10) },
-    { key: "streak", label: "연속", value: (t) => { const m = /^([WL])(\d+)$/.exec(t.streak || ""); return m ? (m[1] === "W" ? 1 : -1) * Number(m[2]) : null; }, text: (t) => streak(t.streak) },
+    { key: "streak", label: "연속", value: (t) => { const m = /^([WL])(\d+)$/.exec(t.streak || ""); return m ? (m[1] === "W" ? 1 : -1) * Number(m[2]) : null; }, text: (t) => streak(t.streak), tone: (t) => toneOf(/^W/.test(t.streak || "") ? 1 : /^L/.test(t.streak || "") ? -1 : null) },
     { key: "RS", label: "득점", value: (t) => t.RS, text: (t) => (has(t.RS) ? t.RS : "-") },
     { key: "RA", label: "실점", asc: true, value: (t) => t.RA, text: (t) => (has(t.RA) ? t.RA : "-") },
-    { key: "diff", label: "득실", desc: "득점 - 실점", value: diff, text: (t) => signed(diff(t)) },
+    { key: "diff", label: "득실", desc: "득점 - 실점", value: diff, text: (t) => signed(diff(t)), tone: (t) => toneOf(diff(t)) },
     { key: "xW", label: "기대 승패", desc: "피타고리안 기대 승패 (자체 계산, 지수 1.83)", value: (t) => t.xW, text: (t) => (has(t.xW) ? t.xW + "-" + t.xL : "-") },
-    { key: "luck", label: "차이", desc: "실제 승수 - 기대 승수", value: luck, text: (t) => signed(luck(t)) },
+    { key: "luck", label: "차이", desc: "실제 승수 - 기대 승수", value: luck, text: (t) => signed(luck(t)), tone: (t) => toneOf(luck(t)) },
   ];
   // 잔여 경기: 리그의 팀당 경기 수 - 치른 경기. 화면을 그릴 때 리그 경기 수를 넣어 만든다
   const remainingColumn = (games) => ({
@@ -67,7 +69,8 @@
   });
   const MAGIC = { key: "magic", label: "매직넘버", desc: "지구 우승 매직넘버", asc: true, value: (t) => t.magic, text: (t) => (has(t.magic) ? t.magic : "-") };
 
-  const state = { level: "mlb", season: null, league: "", half: "", sortKey: "rank", sortDir: "asc" };
+  // view: "" 지구별, "wc" 와일드카드만 (MLB만, 2026-12-15 사용자 결정)
+  const state = { level: "mlb", season: null, league: "", half: "", view: "", sortKey: "rank", sortDir: "asc" };
   let seasons = FALLBACK_SEASONS;
   let data = null;
   let request = 0; // 시즌을 빠르게 바꾸면 늦게 온 이전 응답을 버린다
@@ -79,6 +82,7 @@
     if (/^\d{4}$/.test(params.get("season") || "")) state.season = Number(params.get("season"));
     if (params.get("league")) state.league = params.get("league");
     if (HALF_NAMES[params.get("half")]) state.half = params.get("half");
+    if (params.get("view") === "wc") state.view = "wc";
   }
 
   function writeUrl() {
@@ -87,12 +91,14 @@
     if (state.season !== seasons[0]) params.set("season", state.season);
     if (state.league) params.set("league", state.league);
     if (state.half) params.set("half", state.half);
+    if (state.view) params.set("view", state.view);
     const query = params.toString();
     history.replaceState(null, "", query ? "?" + query : location.pathname);
   }
 
   const currentLevel = () => data.levels.find((level) => level.id === state.level) || data.levels[0];
   const isMlb = () => currentLevel().id === "mlb";
+  const wildCardView = () => isMlb() && state.view === "wc" && !state.half;
 
   // MLB 구단 ID → 약칭 (마이너리그 구단의 모구단 표시용)
   function parentAbbr() {
@@ -136,7 +142,8 @@
       ? ' <span class="clinch" title="' + escapeHtml(CLINCH[team.clinch]) + '">' + escapeHtml(team.clinch) + "</span>"
       : "";
     const parent = !isMlb() && parents[team.parentId] ? '<span class="team-note">' + escapeHtml(parents[team.parentId]) + "</span>" : "";
-    return '<td class="col-name">' + name + clinch + parent + "</td>";
+    // MLB 구단만 공식 로고를 붙인다. 마이너리그 구단은 공식 이미지 제공 범위를 확인하지 않아 넣지 않는다
+    return '<td class="col-name">' + (isMlb() ? teamLogo(team.id, 20) : "") + name + clinch + parent + "</td>";
   }
 
   // 포스트시즌 진출 확정 팀(지구 우승·와일드카드, 원본 clinchIndicator z·y·w·x)은 순위 칸을 강조한다(2026-11-25 사용자 결정).
@@ -159,7 +166,7 @@
       const line = state.sortKey === "rank" && cutoff && rank === cutoff ? ' class="cutoff"' : "";
       return (
         "<tr" + line + ">" + rankCell(team, rank) + teamCell(team, parents) +
-        columns.map((column) => '<td class="' + (state.sortKey === column.key ? "sorted" : "") + '">' + column.text(team) + "</td>").join("") +
+        columns.map((column) => '<td class="' + [state.sortKey === column.key ? "sorted" : "", column.tone ? column.tone(team) : ""].filter(Boolean).join(" ") + '">' + column.text(team) + "</td>").join("") +
         "</tr>"
       );
     }).join("");
@@ -196,6 +203,7 @@
     // 지구가 없는 리그(예: Northwest League)는 리그 제목만 둔다
     const title = (division) => (division.name === league.name ? "" : divisionLabel(division.short));
     let html = '<div class="standings-league"><h2 class="standings-title">' + escapeHtml(league.name) + "</h2>";
+    if (wildCardView()) return html + (league.wildCards ? wildCardTable(league) : "") + "</div>";
     if (!divisions.length) {
       html += '<p class="status">' + escapeHtml(HALF_NAMES[state.half] || "") + " 순위가 없습니다.</p></div>";
       return html;
@@ -219,6 +227,9 @@
     $("halfSwitch").hidden = !split;
     if (!split) state.half = "";
     $("halfSwitch").querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === state.half)));
+    $("viewSwitch").hidden = !isMlb();
+    if (!isMlb()) state.view = "";
+    $("viewSwitch").querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === state.view)));
   }
 
   function render() {
@@ -274,6 +285,12 @@
     });
     $("leagueSelect").addEventListener("change", () => {
       state.league = $("leagueSelect").value;
+      render();
+    });
+    $("viewSwitch").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-value]");
+      if (!button || !data) return;
+      state.view = button.dataset.value;
       render();
     });
     $("halfSwitch").addEventListener("click", (event) => {

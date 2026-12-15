@@ -107,6 +107,43 @@ window.BB = (function () {
     }
   };
 
+  // ---------- MLB 구단 로고 ----------
+  // 파일을 저장하지 않고 MLB 공식 이미지 주소로만 건다(2026-11-17 사용자 결정). 다크 모드는 어두운 배경용 로고.
+  // 이름 바로 옆에 두므로 대체 텍스트는 비워 이름을 두 번 읽지 않게 한다. 못 받으면 아래 error 처리로 숨긴다.
+  const LOGO_BASE = "https://www.mlbstatic.com/team-logos/";
+  const teamLogo = (id, size) => {
+    const px = size || 20;
+    return '<picture class="mlb-logo"><source media="(prefers-color-scheme: dark)" srcset="' + LOGO_BASE + "team-cap-on-dark/" + encodeURIComponent(id) + '.svg">' +
+      '<img src="' + LOGO_BASE + encodeURIComponent(id) + '.svg" alt="" width="' + px + '" height="' + px + '" loading="lazy"></picture>';
+  };
+  if (document.addEventListener) {
+    document.addEventListener("error", (event) => {
+      const img = event.target;
+      if (img && img.tagName === "IMG" && img.closest && img.closest(".mlb-logo")) img.closest(".mlb-logo").style.visibility = "hidden";
+    }, true);
+  }
+
+  // ---------- 트레이드 대가 (scripts/moves.py의 CONSIDERATIONS와 같게 유지) ----------
+  // 원문(영문) "A traded X to B for Y."에서 선수가 아닌 대가를 찾는다. 금액·실제 지명 선수는 만들지 않는다.
+  const TRADE_PAY = [
+    ["cash", "현금", /\bcash\b/i],
+    ["ptbnl", "추후 지명 선수", /to be named later/i],
+    ["future", "추후 조건", /future considerations/i],
+    ["intl", "국제 보너스 풀", /international (bonus|signing|slot)|bonus pool/i],
+    ["draft", "드래프트 지명권", /draft pick|competitive balance|round pick/i],
+  ];
+  const tradePay = {
+    label: (key) => (TRADE_PAY.find((item) => item[0] === key) || [key, key])[1],
+    // 이 선수의 맞은편(받은 쪽) 문장에서 찾은 대가 키 목록. 이름을 못 찾으면 빈 목록
+    of: (desc, name) => {
+      const parts = String(desc || "").split(/\sfor\s/);
+      if (parts.length < 2 || !name) return [];
+      const left = parts[0], right = parts.slice(1).join(" for ");
+      const text = left.includes(name) ? right : right.includes(name) ? left : "";
+      return TRADE_PAY.filter((item) => text && item[2].test(text)).map((item) => item[0]);
+    },
+  };
+
   const cache = new Map();
   async function loadJson(url, options) {
     if (!cache.has(url)) {
@@ -266,5 +303,5 @@ window.BB = (function () {
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
+  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, teamLogo, tradePay, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
 })();

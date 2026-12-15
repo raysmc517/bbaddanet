@@ -5,7 +5,7 @@
 #   수집 당시 진행 중인 경기는 진행 중으로 표시한다. GitHub 예약은 정각 실행·배포를 보장하지 않는다.
 # - 끝난 시즌, 은퇴 선수(past_players.py), 과거 커리어(careers.py --refresh)는 거의 바뀌지 않으므로 여기서 돌리지 않는다.
 # - 최근 시즌 순위(standings.py --current-season)와 MLB 구단 선수단(rosters.py --current-season)도 매일 받는다.
-# - Pipeline 랭킹은 build.py가 주 1회만 새로 받는다.
+# - Pipeline 랭킹은 build.py가 하루 한 번 확인해 바뀌었을 때만 저장한다(두 번째 예약은 건너뜀, 2026-12-15 사용자 결정).
 # - 수상 기록(awards.py)과 구단 정보(teams.py)는 월요일에만 다시 받는다.
 # - main에 push하면 수집 없이 배포만 한다. Actions 탭에서 직접 실행(workflow_dispatch)하면 수집과 배포를 한다.
 

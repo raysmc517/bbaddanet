@@ -25,9 +25,20 @@
         const item = teams.clubs.find((t) => t.id === id);
         return item ? '<a href="team.html?id=' + item.id + '">' + esc(item.abbr) + '</a>' : "-";
       };
-      $("playerTransfers").innerHTML = box("이적 내역", (rows.length ? table(["날짜", "종류", "이전 구단", "이후 구단"],
-        rows.map((r) => [esc(r.date), label[r.type], club(r.from), club(r.to)])) : '<p class="muted">제공 범위에서 확인된 이적이 없습니다.</p>') +
-        note('2009년 이후 MLB 공식 처리 기록 · 최신순 · 트레이드·메이저 FA 계약·클레임·방출·FA 선언. 마이너 계약·연장계약과 그 이전 이적은 포함하지 않습니다.'));
+      // 트레이드 상대·대가(scripts/moves.py trade_details): 반대 방향으로 간 선수와 원문에서 찾은 현금·추후 지명 등.
+      // 원문이 한쪽만 적힌 트레이드는 확인되지 않으므로 '-'로 둔다. 상대 선수는 3명까지 보여준다.
+      const person = (p) => (p[2] ? '<a href="player.html?id=' + p[0] + '">' + esc(p[1]) + "</a>" : esc(p[1]));
+      const detail = (r) => {
+        if (r.type !== "trade") return "";
+        const parts = [];
+        if (r.with && r.with.length) parts.push("상대 " + r.with.slice(0, 3).map(person).join(", ") + (r.with.length > 3 ? " 외 " + (r.with.length - 3) + "명" : ""));
+        if (r.pay && r.pay.length) parts.push("대가 " + r.pay.map((key) => esc(window.BB.tradePay.label(key))).join(", "));
+        return parts.length ? parts.join(" · ") : '<span class="muted">-</span>';
+      };
+      $("playerTransfers").innerHTML = box("이적 내역", (rows.length ? table(["날짜", "종류", "이전 구단", "이후 구단", "상대·대가"],
+        rows.map((r) => [esc(r.date), label[r.type], club(r.from), club(r.to), detail(r)])) : '<p class="muted">제공 범위에서 확인된 이적이 없습니다.</p>') +
+        note('2009년 이후 MLB 공식 처리 기록 · 최신순 · 트레이드·메이저 FA 계약·클레임·방출·FA 선언. 마이너 계약·연장계약과 그 이전 이적은 포함하지 않습니다. ' +
+          '트레이드 상대·대가는 공식 원문에서 확인된 것만 보여주며, 원문에 대가가 적히지 않은 트레이드는 \'-\'입니다. 현금 금액은 원본에 없습니다.'));
     } catch (_) { $("playerTransfers").innerHTML = box("이적 내역", note("이적 자료를 불러오지 못했습니다.")); }
   }
 

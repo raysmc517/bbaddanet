@@ -56,7 +56,7 @@
 | 전체 데이터 수집·생성 | `python scripts/build.py` | 외부 요청과 다수 JSON 변경이 발생한다. 데이터 작업에 필요한 경우 실행한다. |
 | 성적 재수집 생략 | `python scripts/build.py --skip-stats` | 오프라인 모드가 아니다. Pipeline·프로필 등의 외부 요청과 파일 변경이 남는다. |
 | 최근 시즌만 수집 | `python scripts/build.py --current-season` | 일일 자동 갱신과 같은 범위다. 끝난 시즌 파일은 그대로 둔다. |
-| Pipeline 강제 갱신 | `python scripts/build.py --pipeline` | 성적 수집도 실행한다. 주간 랭킹 재사용을 건너뛸 필요가 있을 때 사용한다. |
+| Pipeline 강제 갱신 | `python scripts/build.py --pipeline` | 성적 수집도 실행한다. 오늘 이미 확인한 랭킹을 다시 받을 필요가 있을 때 사용한다(평소에는 하루 한 번 확인). |
 | 공식 값과 대조 | `python scripts/validate.py 2026` | 기존 MLB JSON과 네트워크가 필요하다. 오차를 출력하는 비교 도구이며 자동 합격 판정 테스트가 아니다. |
 
 - 문서만 수정할 때는 링크·명령·실제 코드와의 일치 및 `git diff --check`를 확인한다. 전체 수집을 실행할 필요는 없다.

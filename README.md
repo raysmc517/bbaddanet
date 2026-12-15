@@ -67,7 +67,7 @@ MiLB 성적은 MLB Pipeline 유망주 랭킹과 연결해 유망주의 순위와
 |---|---|---|
 | MLB | MLB Stats API (`statsapi.mlb.com`) | API 호출 |
 | MiLB (AAA·AA·High-A·Single-A, 커리어용 하위 레벨) | MLB Stats API | API 호출 |
-| 유망주 랭킹 | MLB Pipeline (`mlb.com/prospects`) | 순위·포지션·예상 데뷔 연도만 주 1회 스냅샷. 리포트 본문과 사진은 수집하지 않음 |
+| 유망주 랭킹 | MLB Pipeline (`mlb.com/prospects`) | 순위·포지션·예상 데뷔 연도만 하루 한 번 확인해 바뀌었을 때 저장(주차별 스냅샷 유지). 리포트 본문과 사진은 수집하지 않음 |
 | 구단·구장 | MLB Stats API | API 호출. 사진·로고는 수집하지 않음(MLB 구단 로고는 공식 이미지 주소로 표시). 지도는 외부 링크로 연결 |
 | 선수 얼굴 사진 | MLB 공식 이미지 서버 (`img.mlbstatic.com`) | 저장하지 않고 선수 ID별 이미지 주소로 표시 |
 | 수상 기록·명예의 전당·영구결번 | MLB Stats API | API 호출 (상 하나당 1회, 주 1회 갱신) |
@@ -136,7 +136,7 @@ python -m http.server 8000
 
 - GitHub 예약은 정각 실행을 보장하지 않습니다. 2026-12 실제 시작은 예약보다 9~17시간 늦었습니다(대책 검토 중, [`docs/improvements.md`](docs/improvements.md) 3절).
 - 끝난 시즌, 은퇴 선수(`past_players.py`), 과거 커리어 갱신(`careers.py --refresh`)은 거의 바뀌지 않으므로 매일 돌리지 않고 필요할 때 직접 실행합니다.
-- Pipeline 랭킹은 `build.py`가 주 1회만 새로 받습니다.
+- Pipeline 랭킹은 `build.py`가 하루 한 번 확인해 바뀌었을 때만 저장합니다. 순위 변동(▲▼)은 지난주 대비입니다.
 - 수상 기록(`awards.py`)과 구단 정보(`teams.py`)는 월요일에만 다시 받습니다.
 - 일부 리그·시즌이 실패하면 그 부분은 직전 데이터를 유지하고 나머지만 반영합니다. 실패는 Actions 실행 결과에 경고로 남습니다.
 - 배포본에는 브라우저가 읽지 않는 수집 캐시(`data/careers/`, `data/drafts/`)를 넣지 않습니다.
