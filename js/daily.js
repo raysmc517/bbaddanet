@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const time = (value) => value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "시각 미제공";
   const score = (value) => value === null || value === undefined ? "-" : value;
-  const teamLink = (team) => '<a href="team.html?id=' + team.id + '">' + esc(team.name) + '</a>';
+  const teamLink = (team) => window.BB.teamLogo(team.id, 20) + '<a href="team.html?id=' + team.id + '">' + esc(team.name) + '</a>';
   let request = 0;
   async function renderGames() {
     const version = ++request;

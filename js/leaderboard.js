@@ -259,13 +259,20 @@
     });
   }
 
+  // 지표 묶음이 시작되는 열 앞에 굵은 세로선을 긋는다(2026-12-15, FanGraphs처럼 누적·비율·세이버·WAR를 나눠 읽기 쉽게)
+  const GROUP_START = {
+    batting: { basic: ["AVG"], saber: ["AVG", "ISO", "wOBA", "sWAR"] },
+    pitching: { basic: ["outs", "ERA"], saber: ["ERA", "K9", "BABIP", "sWAR"] },
+  };
+  const groupStart = (column, index) => index > 0 && (GROUP_START[state.group][state.view] || []).includes(column.key);
+
   function renderHead() {
     const arrow = state.sortDir === "asc" ? " ▲" : " ▼";
-    const cells = activeColumns().map((column) => {
+    const cells = activeColumns().map((column, index) => {
       const sorted = column.key === state.sortKey;
       const nextDir = sorted ? (state.sortDir === "asc" ? "desc" : "asc") : (column.asc ? "asc" : "desc");
       return (
-        '<th class="sortable' + (sorted ? " sorted" : "") + '" data-key="' + column.key + '"' +
+        '<th class="sortable' + (sorted ? " sorted" : "") + (groupStart(column, index) ? " group-start" : "") + '" data-key="' + column.key + '"' +
         ' title="' + escapeHtml(column.desc) + '"' +
         (sorted ? ' aria-sort="' + (state.sortDir === "asc" ? "ascending" : "descending") + '"' : "") +
         '><button type="button" class="sort-button" data-sort="' + column.key +
@@ -292,10 +299,11 @@
     el.body.innerHTML = rows.map((p, index) => {
       const team = escapeHtml(p.team || "-") + (p.nt > 1 ? '<span class="team-note">' + p.nt + "팀</span>" : "");
       const role = state.group === "batting" ? escapeHtml(posText(p.pos)) : isStarter(p) ? "선발" : "구원";
-      const cells = columns.map((column) => {
+      const cells = columns.map((column, index) => {
         const value = p[column.key];
         const text = value === null || value === undefined ? "-" : column.format(value);
-        return "<td" + (column.key === state.sortKey ? ' class="sorted"' : "") + ">" + text + "</td>";
+        const classes = [column.key === state.sortKey ? "sorted" : "", groupStart(column, index) ? "group-start" : ""].filter(Boolean).join(" ");
+        return "<td" + (classes ? ' class="' + classes + '"' : "") + ">" + text + "</td>";
       });
       return (
         '<tr><td class="col-rank">' + (start + index + 1) + "</td>" +

@@ -31,12 +31,22 @@
   }
 
   // 소속 팀·포지션·등번호 줄. teamId가 있으면 팀 이름을 구단 페이지 링크로 만든다.
-  function renderSub(teamId) {
+  // mlb: 소속이 MLB 구단이면 로고를 붙인다(산하 마이너리그 구단은 공식 로고 범위를 확인하지 않아 넣지 않음)
+  function renderSub(teamId, mlb) {
     const team = player.team
-      ? (teamId ? '<a href="team.html?id=' + teamId + '">' + escapeHtml(player.team) + "</a>" : escapeHtml(player.team))
+      ? (teamId ? (mlb ? window.BB.teamLogo(teamId, 22) : "") + '<a href="team.html?id=' + teamId + '">' + escapeHtml(player.team) + "</a>" : escapeHtml(player.team))
       : "";
     const sub = [team, player.pos === "X" ? "" : escapeHtml(player.pos || ""), player.number ? "#" + escapeHtml(player.number) : ""].filter(Boolean);
-    $("playerSub").innerHTML = sub.join(" · ") + (player.past ? " (은퇴)" : player.active ? "" : " (비활동)");
+    // 팬이 먼저 찾는 투타·나이·신체를 이름 아래에 바로 보여준다(2026-12-15 2차 화면 개선). 자세한 프로필은 아래 펼쳐보기에 그대로 둔다.
+    const hands = (HAND[player.throws] ? HAND[player.throws] + "투" : "") + (HAND[player.bats] ? HAND[player.bats] + "타" : "");
+    const body = [player.heightCm ? player.heightCm + "cm" : "", player.weightKg ? player.weightKg + "kg" : ""].filter(Boolean).join("/");
+    const quick = [hands, player.age && !player.deathDate ? player.age + "세" : "", body].filter(Boolean);
+    $("playerSub").innerHTML = '<span class="profile-team">' + sub.join(" · ") + (player.past ? " (은퇴)" : player.active ? "" : " (비활동)") + "</span>" +
+      (quick.length ? '<span class="profile-quick">' + escapeHtml(quick.join(" · ")) + "</span>" : "");
+    const name = player.nameKo || player.name;
+    window.BB.breadcrumb(teamId && !player.past
+      ? [["구단", "teams.html"], [player.team, "team.html?id=" + teamId], [name, null]]
+      : [["선수 검색", "search.html"], [name, null]]);
   }
 
   // 선수 파일에는 팀 이름만 있으므로 구단 정보(MLB와 산하 구단)에서 같은 이름의 구단 ID를 찾는다.
@@ -46,7 +56,7 @@
     for (const club of data.clubs) {
       const found = [club].concat(club.affiliates || []).find((t) => t.name === player.team);
       if (found) {
-        renderSub(found.id);
+        renderSub(found.id, found === club);
         // 산하 마이너리그 구단 소속이면 모구단 기준으로 입단 경로를 찾는다
         // 입단 색인은 기존 파일의 브라우저 캐시가 새 보완 기록을 가리지 않도록 재검증한다.
         if (!player.past) fetch("data/arrivals.json", {cache:"no-cache"}).then((response) => {

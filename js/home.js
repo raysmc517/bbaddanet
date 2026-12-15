@@ -190,13 +190,28 @@
     const data = await loadJson("data/moves_" + season + ".json");
     const rows = data.events.filter((e) => MOVE_TYPES[e.type]).slice(0, 5);
     if (!rows.length) return fail("homeMoves", season + " 시즌 이적 기록이 없습니다.");
-    $("homeMoves").innerHTML = '<ul class="home-list home-moves">' + rows.map((e) => {
-      const names = e.players.map((p) => p.page
-        ? '<a href="player.html?id=' + p.id + '">' + esc(p.name) + "</a>"
-        : esc(p.name)).join(", ");
-      return '<li><span class="move-badge move-' + e.type + '">' + MOVE_TYPES[e.type] + "</span> " + names +
-        ' <span class="muted">' + esc(e.date.slice(5).replace("-", ".")) + "</span></li>";
-    }).join("") + "</ul>";
+    // 구단 약칭은 구단 정보에서 찾는다. 못 받아도 선수 이름은 보여준다
+    const abbr = {};
+    try { (await loadJson("data/teams.json")).clubs.forEach((c) => { abbr[c.id] = c.abbr; }); } catch (_) { /* 약칭 없이 표시 */ }
+    const club = (id) => (abbr[id] ? window.BB.teamLogo(id, 16) + '<span class="home-move-team">' + esc(abbr[id]) + "</span>" : "");
+    const person = (p) => (p.page ? '<a href="player.html?id=' + p.id + '">' + esc(p.name) + "</a>" : esc(p.name));
+    // 트레이드는 구단마다 받은 선수나 대가(현금 등)를 적는다(2026-12-15 2차 화면 개선). 그 밖에는 간 구단을 붙인다
+    const detail = (e) => {
+      if (e.type === "trade") {
+        return e.teams.map((team) => {
+          const gets = e.players.filter((p) => p.to === team);
+          const sent = e.teams.length === 2 ? e.players.find((p) => p.from === team) : null;
+          const pay = gets.length || !sent ? [] : window.BB.tradePay.of(e.desc, sent.name);
+          const what = gets.length ? gets.map(person).join(", ") : pay.map((key) => esc(window.BB.tradePay.label(key))).join(", ");
+          return what ? club(team) + " ← " + what : "";
+        }).filter(Boolean).join(' <span class="muted">/</span> ') || e.players.map(person).join(", ");
+      }
+      const to = e.players[0] && e.players[0].to;
+      return e.players.map(person).join(", ") + (to && (e.type === "sign" || e.type === "claim") ? " → " + club(to) : "");
+    };
+    $("homeMoves").innerHTML = '<ul class="home-list home-moves">' + rows.map((e) =>
+      '<li><span class="move-badge move-' + e.type + '">' + MOVE_TYPES[e.type] + "</span> " + detail(e) +
+      ' <span class="muted">' + esc(e.date.slice(5).replace("-", ".")) + "</span></li>").join("") + "</ul>";
   }
 
   standings().catch(() => fail("homeStandings", "순위 자료를 불러오지 못했습니다.")).finally(done("homeStandings"));

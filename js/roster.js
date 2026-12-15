@@ -370,6 +370,7 @@
 
   function renderTeam() {
     document.title = "빠따넷 · " + team.name + " 선수단";
+    window.BB.breadcrumb([["구단", "teams.html"], [team.name, "team.html?id=" + team.id], ["선수단", null]]);
     $("teamName").textContent = team.name + " 선수단";
     $("teamSub").innerHTML = '<span class="level level-mlb">MLB</span> ' + escapeHtml(team.division || "");
     const box = $("teamLogo");

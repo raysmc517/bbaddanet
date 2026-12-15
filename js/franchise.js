@@ -136,6 +136,7 @@
     }
 
     document.title = "빠따넷 · " + team.name + " 연도별 성적";
+    window.BB.breadcrumb([["구단", "teams.html"], [team.name, "team.html?id=" + team.id], ["연도별 성적", null]]);
     $("teamName").textContent = team.name + " 연도별 성적";
     $("teamSub").innerHTML = '<span class="level level-mlb">MLB</span> ' + escapeHtml(team.division || "");
     const logo = $("teamLogo");

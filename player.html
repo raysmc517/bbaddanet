@@ -26,8 +26,7 @@
   </header>
 
   <main class="wrap">
-    <p class="status" id="status" role="status">불러오는 중...</p>
-
+    <nav class="breadcrumb" id="breadcrumb" aria-label="현재 위치" hidden></nav>
     <section class="profile" id="profile" hidden>
       <img class="player-photo" id="playerPhoto" alt="" width="84" height="126" hidden>
       <div class="profile-main">
@@ -49,6 +48,8 @@
         <div class="award-list" id="awardList" hidden></div>
       </details>
     </section>
+    <!-- 안내 문구는 선수 이름·사진이 먼저 보이도록 프로필 아래에 둔다 (2026-12-15 2차 화면 개선) -->
+    <p class="status" id="status" role="status">불러오는 중...</p>
 
     <div id="playerOverview">
       <div class="career-toolbar" id="careerToolbar" hidden>

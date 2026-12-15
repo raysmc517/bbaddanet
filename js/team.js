@@ -89,6 +89,7 @@
 
   function renderProfile(team, parent, season) {
     document.title = "빠따넷 · " + team.name;
+    window.BB.breadcrumb([["구단", "teams.html"]].concat(parent && parent.id !== team.id ? [[parent.name, "team.html?id=" + parent.id]] : [], [[team.name, null]]));
     $("teamName").textContent = team.name;
     const isMajor = team.level === "MLB";
     renderLogo(team, isMajor);

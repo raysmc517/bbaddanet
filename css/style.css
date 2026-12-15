@@ -1334,3 +1334,54 @@ table.stats {
   .stats .col-name .mlb-logo img { width: 18px; height: 18px; }
   .stats .col-name .mlb-logo { margin-right: 6px; }
 }
+
+/* ---------- 2026-12-15 2차 화면 개선 ---------- */
+/* 머리글 빠른 선수 검색: 넓은 화면에서만. 그때는 메뉴의 '전체 선수 검색' 글자 링크를 숨긴다 */
+.header-search { display: flex; }
+.header-search input {
+  width: 190px; padding: 6px 12px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1); color: var(--header-text); font: inherit; font-size: 14px;
+}
+.header-search input::placeholder { color: var(--header-text); opacity: 0.65; }
+.header-search input:focus { background: rgba(255, 255, 255, 0.18); outline: 2px solid var(--header-text); outline-offset: 1px; }
+@media (min-width: 1181px) { .header-nav a.nav-search-link { display: none; } }
+@media (max-width: 1180px) { .header-search { display: none; } }
+
+/* 현재 위치 (구단 > 다저스 > 선수단) */
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0 0; font-size: 13px; color: var(--text-sub); }
+.breadcrumb-sep { opacity: 0.6; }
+.breadcrumb [aria-current="page"] { color: var(--text); font-weight: 600; }
+
+/* 긴 표: 상자 안에서 세로로 넘겨 머리글이 위에 붙어 있게 한다 */
+.table-scroll.tall { max-height: 75vh; overflow: auto; }
+
+/* 선수 페이지 이름 아래 두 줄: 소속·포지션·등번호 / 투타·나이·신체 */
+.profile-sub .profile-team, .profile-sub .profile-quick { display: block; }
+.profile-sub .profile-quick { margin-top: 2px; color: var(--text-sub); font-size: 14px; }
+.profile-sub .mlb-logo { margin-right: 6px; }
+
+/* 관심 버튼: 글자 링크 대신 둥근 버튼 */
+.favorite-button {
+  display: inline-flex; align-items: center; padding: 3px 12px; border: 1px solid var(--accent); border-radius: 999px;
+  color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 600; background: var(--surface);
+}
+.favorite-button:hover { background: var(--accent-soft); text-decoration: none; }
+.favorite-button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+
+/* 대문 이적 시장: 구단 약칭 */
+.home-move-team { font-weight: 700; margin-right: 2px; }
+.home-moves .mlb-logo { margin-right: 3px; }
+
+/* ---------- 2026-12-15 남은 화면 개선 ---------- */
+/* 리더보드 지표 묶음(누적 | 비율 | 세이버 | WAR) 경계선 */
+.stats th.group-start, .stats td.group-start { border-left: 2px solid var(--border); }
+
+/* 대문 카드 로딩 중 자리표시: 자료가 오기 전 높이를 잡아 두어 화면이 갑자기 늘어나지 않게 한다 */
+.home-preview[aria-busy="true"] { position: relative; min-height: 220px; color: var(--text-sub); font-size: 13px; }
+.home-preview[aria-busy="true"]::after {
+  content: ""; position: absolute; inset: 26px 0 0; border-radius: 4px;
+  background: repeating-linear-gradient(to bottom, var(--surface-alt) 0 18px, transparent 18px 36px);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home-preview[aria-busy="true"]::after { animation: none; } }

@@ -266,6 +266,34 @@ window.BB = (function () {
     });
   })();
 
+  // ---------- 머리글 빠른 선수 검색 (2026-12-15 2차 화면 개선) ----------
+  // 어느 페이지에서든 선수 이름으로 바로 검색 페이지로 간다. 넓은 화면에서만 보이고(css), 좁은 화면은 메뉴의 '전체 선수 검색'을 쓴다.
+  // 검색 페이지에는 큰 검색창이 있어 넣지 않는다.
+  (function setupHeaderSearch() {
+    const row = document.querySelector(".site-header .header-row");
+    if (!row || /search\.html$/.test(location.pathname)) return;
+    const form = document.createElement("form");
+    form.className = "header-search";
+    form.action = "search.html";
+    form.setAttribute("role", "search");
+    form.innerHTML = '<label class="visually-hidden" for="headerQuery">선수 검색 (영문 이름)</label>' +
+      '<input id="headerQuery" name="q" type="search" placeholder="선수 검색 (영문)" autocomplete="off">';
+    row.appendChild(form);
+    const link = row.querySelector('.header-nav a[href="search.html"]');
+    if (link) link.classList.add("nav-search-link");
+  })();
+
+  // ---------- 현재 위치 표시 (구단 > 다저스 > 선수단) ----------
+  // items: [[이름, 주소 또는 null]]. 마지막 항목은 현재 페이지라 링크 없이 둔다.
+  function breadcrumb(items) {
+    const nav = document.getElementById("breadcrumb");
+    if (!nav) return;
+    nav.innerHTML = items.map(([label, href], i) => (href && i < items.length - 1
+      ? '<a href="' + escapeHtml(href) + '">' + escapeHtml(label) + "</a>"
+      : '<span aria-current="page">' + escapeHtml(label) + "</span>")).join('<span class="breadcrumb-sep" aria-hidden="true">›</span>');
+    nav.hidden = false;
+  }
+
   // ---------- 금지약물 징계 표시 (data/ped.json, scripts/ped.py, 2026-11-18 사용자 요구) ----------
   // MLB·마이너리그 공식 징계를 받은 선수의 이름 뒤에 *를 붙인다. 징계 없이 이름만 거론된 선수는 넣지 않는다.
   // 페이지마다 표를 그리는 방식이 달라, 선수 페이지 링크(player.html?id=)가 화면에 생기면 찾아서 붙인다.
@@ -303,5 +331,5 @@ window.BB = (function () {
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, teamLogo, tradePay, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
+  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, teamLogo, tradePay, breadcrumb, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
 })();
