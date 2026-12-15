@@ -89,8 +89,8 @@
             fmt.ip(s.outs) + "이닝",
             "ERA " + (s.ERA === null ? "-" : fmt.dec2(s.ERA)),
             "FIP " + (s.FIP === null ? "-" : fmt.dec2(s.FIP)),
-            "K% " + (s.Kp === null ? "-" : (s.Kp * 100).toFixed(1)),
-            "BB% " + (s.BBp === null ? "-" : (s.BBp * 100).toFixed(1)),
+            "K% " + (s.Kp === null ? "-" : fmt.pct(s.Kp)),
+            "BB% " + (s.BBp === null ? "-" : fmt.pct(s.BBp)),
           ]
         : [
             s.PA + "타석",

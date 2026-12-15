@@ -11,7 +11,7 @@
     pitching: { basic: ["ERA", "outs", "SO", "WHIP", "W", "SV"], saber: ["FIP", "ERAm", "KBBp", "WHIP", "sWAR", "outs"] },
   };
 
-  // 화면에 보여줄 리그 순서. meta.json에 없는 리그는 "준비 중"으로 비활성화된다.
+  // 화면에 보여줄 리그 순서. meta.json에 없는 리그는 버튼을 숨긴다.
   const LEAGUE_ORDER = [
     { id: "mlb", name: "MLB" },
     { id: "milb", name: "MiLB" },
@@ -144,14 +144,11 @@
   }
 
   function renderLeagueTabs() {
-    el.leagueTabs.innerHTML = LEAGUE_ORDER.map((league) => {
-      const ready = meta.leagues.some((item) => item.id === league.id);
-      return (
-        '<button type="button" data-value="' + league.id + '"' +
-        ' aria-pressed="' + (league.id === state.league) + '"' +
-        (ready ? "" : ' disabled title="준비 중"') + ">" + league.name + "</button>"
-      );
-    }).join("");
+    // 데이터가 없는 리그(KBO·NPB 보류)는 버튼을 만들지 않는다 (2026-12-15 사용자 결정)
+    el.leagueTabs.innerHTML = LEAGUE_ORDER.filter((league) => meta.leagues.some((item) => item.id === league.id)).map((league) =>
+      '<button type="button" data-value="' + league.id + '"' +
+      ' aria-pressed="' + (league.id === state.league) + '">' + league.name + "</button>"
+    ).join("");
   }
 
   function setPressed(container, value) {

@@ -4,7 +4,9 @@
   const { loadJson, escapeHtml: esc } = window.BB;
   const $ = (id) => document.getElementById(id);
   const numeric = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
-  const f = (v, digits = 3) => numeric(v) ? Number(v).toFixed(digits) : "-";
+  // 비율(소수 셋째 자리)은 다른 표와 같게 앞의 0을 뺀다 (.282). ERA·WHIP는 소수 둘째 자리.
+  const f = (v, digits = 3) => numeric(v) ? (digits === 3 ? BB.fmt.rate(Number(v)) : Number(v).toFixed(digits)) : "-";
+  const twoDigits = (key) => key === "ERA" || key === "WHIP";
   const pct = (v) => numeric(v) ? (Number(v) * 100).toFixed(1) + "%" : "-";
   const money = (v) => numeric(v) ? "$" + Number(v).toLocaleString("en-US") : "미확인";
   const box = (title, content) => '<section class="career-section context-card"><h2>' + title + '</h2>' + content + '</section>';
@@ -33,7 +35,7 @@
     try {
       const data = await loadJson("data/contracts.json");
       const rows = data.players[player.id] || [];
-      const source = (url, label) => '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(label || "MLB.com") + '</a>';
+      const source = (url, label) => '<a href="' + window.BB.safeHref(url) + '" target="_blank" rel="noopener">' + esc(label || "MLB.com") + '</a>';
       const season = Number(data.checked.slice(0, 4));
       const salaryTable = (r) => {
         const salaries = window.BB.contracts.salaryRows(r);
@@ -71,7 +73,7 @@
     const enough = numeric(sample) && sample >= (pitching ? 90 : 100);
     if (!enough) return note("이 시즌은 표본이 작아 강점·약점 요약을 제공하지 않습니다 (100타석 또는 30이닝부터).");
     const measures = pitching ? [["Kp", "탈삼진 비율", true], ["BBp", "볼넷 허용 비율", false], ["WHIP", "이닝당 출루 허용", false]] :
-      [["BBp", "볼넷 비율", true], ["Kp", "삼진 억제", false], ["ISO", "순장타율", true]];
+      [["BBp", "볼넷 비율", true], ["Kp", "삼진 억제", false], ["ISO", "순수 장타력", true]];
     const strengths = [], weaknesses = [];
     measures.forEach(([key, title, high]) => {
       const value = row[key], base = average[key];
@@ -79,8 +81,8 @@
       const delta = value / base - 1;
       if (Math.abs(delta) < 0.1) return;
       const good = high ? delta > 0 : delta < 0;
-      (good ? strengths : weaknesses).push(title + " (" + (key.endsWith("p") ? pct(value) : f(value)) + ", 평균 " +
-        (key.endsWith("p") ? pct(base) : f(base)) + ")");
+      (good ? strengths : weaknesses).push(title + " (" + (key.endsWith("p") ? pct(value) : f(value, twoDigits(key) ? 2 : 3)) + ", 평균 " +
+        (key.endsWith("p") ? pct(base) : f(base, twoDigits(key) ? 2 : 3)) + ")");
     });
     return '<p><strong>강점:</strong> ' + (strengths.join(" · ") || "선택 지표에서 평균보다 10% 이상 유리한 항목 없음") + '</p>' +
       '<p><strong>약점:</strong> ' + (weaknesses.join(" · ") || "선택 지표에서 평균보다 10% 이상 불리한 항목 없음") + '</p>' +
@@ -144,7 +146,7 @@
         const average = (averages[season] || {})[group === "batting" ? "hitting" : "pitching"];
         if (!average) return note(season + " " + (group === "batting" ? "타격" : "투구") + " 리그 평균 미제공");
         const metrics = group === "batting" ? ["AVG", "OBP", "SLG", "OPS"] : ["ERA", "WHIP", "Kp", "BBp"];
-        const format = (key, value) => key.endsWith("p") ? pct(value) : f(value, key === "ERA" ? 2 : 3);
+        const format = (key, value) => key.endsWith("p") ? pct(value) : f(value, twoDigits(key) ? 2 : 3);
         return '<h3>' + season + ' ' + (group === "batting" ? "타격" : "투구") + '</h3>' + table(["기준", ...metrics.map((k) => ({Kp:"K%", BBp:"BB%"}[k] || k))],
           [["선수", ...metrics.map((k) => format(k, row[k]))], ["MLB 평균", ...metrics.map((k) => format(k, average[k]))]]) +
           comparison(group, row, average) + report(group, row, average);

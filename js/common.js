@@ -96,6 +96,17 @@ window.BB = (function () {
   const escapeHtml = (text) =>
     String(text).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
+  // 외부 데이터(위키백과·RSS·계약 출처 등)의 주소를 링크에 넣기 전에 http(s) 주소인지 확인한다.
+  // javascript: 같은 주소는 "#"으로 바꾼다. 반환값은 이미 HTML 이스케이프돼 있어 href="..."에 그대로 넣는다.
+  const safeHref = (url) => {
+    try {
+      const parsed = new URL(String(url));
+      return parsed.protocol === "https:" || parsed.protocol === "http:" ? escapeHtml(parsed.href) : "#";
+    } catch (error) {
+      return "#";
+    }
+  };
+
   const cache = new Map();
   async function loadJson(url, options) {
     if (!cache.has(url)) {
@@ -199,12 +210,25 @@ window.BB = (function () {
   const PED_TITLE = "금지약물 징계 기록 (MLB·마이너리그 공식 징계)";
   const pedData = loadJson("data/ped.json").catch(() => ({ players: {} }));
   const pedMark = () => '<sup class="ped-mark" title="' + PED_TITLE + '">*</sup>';
+  // 마우스를 올려야 보이는 title은 휴대폰에서 볼 수 없으므로, *가 하나라도 붙으면 본문 끝에 뜻을 적는다.
+  function addPedLegend() {
+    const main = document.querySelector("main");
+    if (!main || main.querySelector(".ped-legend")) return;
+    main.insertAdjacentHTML("beforeend",
+      '<p class="ped-legend muted">이름 뒤 <span class="ped-mark">*</span> 표시는 MLB·마이너리그 공식 금지약물 징계 기록이 있는 선수입니다. ' +
+      '징계 내용은 선수 페이지에 있습니다.</p>');
+  }
   function markPedLinks(players, root) {
+    let marked = false;
     root.querySelectorAll('a[href^="player.html?id="]:not([data-ped])').forEach((link) => {
       link.dataset.ped = "";
       const id = new URLSearchParams(link.getAttribute("href").split("?")[1]).get("id");
-      if (players[id]) link.insertAdjacentHTML("beforeend", pedMark());
+      if (players[id]) {
+        link.insertAdjacentHTML("beforeend", pedMark());
+        marked = true;
+      }
     });
+    if (marked) addPedLegend();
   }
   pedData.then((data) => {
     const players = data.players || {};
@@ -217,5 +241,5 @@ window.BB = (function () {
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  return { fmt, COLUMNS, isStarter, escapeHtml, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS };
+  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS };
 })();

@@ -414,6 +414,7 @@ table.stats {
 .award-list .muted { font-size: 12px; }
 
 /* 금지약물 징계: 이름 뒤 *, 선수 페이지 징계 목록 */
+.ped-legend { font-size: 13px; margin: 16px 0 0; }
 .ped-mark {
   /* 위첨자 기본값(작고 높은 글자)을 풀어 이름과 같은 크기로 보이게 한다 */
   font-size: 1.15em;

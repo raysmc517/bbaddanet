@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
 function client() {
-  const context = {window:{}, fetch:async () => ({ok:false,status:404}), document:{querySelectorAll:() => [], body:{}, getElementById:() => null},
+  const context = {window:{}, fetch:async () => ({ok:false,status:404}), document:{querySelector:() => null, querySelectorAll:() => [], body:{}, getElementById:() => null},
     MutationObserver:class { observe() {} }, requestAnimationFrame:() => {}, URLSearchParams};
   for (const f of ['common.js', 'compare.js', 'season-compare.js']) vm.runInNewContext(read(f), context);
   return context.window.BB.seasonCompare;

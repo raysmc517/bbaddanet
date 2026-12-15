@@ -47,7 +47,7 @@
       EVENTS.map(([key, label]) => row(label + " 가중치", num((c.weights || {})[key], 3), "wOBA에서 " + label + " 하나의 무게")).join("") +
       row("타석당 득점", num(c.runsPerPA, 4), "리그 전체 득점 ÷ 타석") +
       row("1승당 득점", num(c.runsPerWin, 2), "1승을 더하는 데 필요한 득점 (WAR 환산)") +
-      row("리그 평균자책점", num(c.ERA, 2), "") +
+      row("리그 평균자책점", num(c.ERA, 2), "리그 전체 자책점 × 9 ÷ 이닝 (ERA-의 기준)") +
       row("FIP 상수", num(c.cFIP, 3), "리그 FIP를 리그 평균자책점에 맞추는 값") +
       "</tbody></table></div>" +
       '<p class="page-note">자체 계산값이며 매일 갱신으로 바뀝니다. 다른 사이트의 상수와 조금 다를 수 있습니다. 하위 리그(AL·NL)별 평균은 wRC+·ERA-·FIP-의 분모로 따로 씁니다.</p>';

@@ -145,7 +145,7 @@
     try {
       const news = await loadJson("data/news.json");
       html += '<p class="muted home-news-title">MLB.com 뉴스</p><ul class="home-list">' + news.items.slice(0, 3).map((item) =>
-        '<li><a href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.title) + "</a></li>").join("") + "</ul>";
+        '<li><a href="' + window.BB.safeHref(item.url) + '" target="_blank" rel="noopener">' + esc(item.title) + "</a></li>").join("") + "</ul>";
     } catch (_) { html += '<p class="status">뉴스 자료를 불러오지 못했습니다.</p>'; }
     $("homeGames").innerHTML = html;
   }

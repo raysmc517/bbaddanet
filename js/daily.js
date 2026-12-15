@@ -49,7 +49,7 @@
     try {
       const news = await loadJson("data/news.json");
       $("newsUpdated").textContent = "뉴스 갱신: " + time(news.updated) + " (한국 시간)";
-      $("newsFeed").innerHTML = news.items.map((item) => '<li><a href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.title) +
+      $("newsFeed").innerHTML = news.items.map((item) => '<li><a href="' + window.BB.safeHref(item.url) + '" target="_blank" rel="noopener">' + esc(item.title) +
         '</a><p class="muted">보도 · ' + esc(item.source) + " · " + time(item.published) + ' (한국 시간)</p></li>').join("");
     } catch (_) { $("newsFeed").textContent = "뉴스 자료를 불러오지 못했습니다."; }
     const favorites = window.BB.favorites.read();

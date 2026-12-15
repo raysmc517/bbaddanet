@@ -70,13 +70,26 @@ def stats_path(league, level, group, season):
 
 
 def level_park_factors(level):
-    """레벨의 시즌별 파크팩터 {시즌: {팀 ID: 값}}. 실패하면 빈 표(전부 중립)."""
+    """레벨의 시즌별 파크팩터 {시즌: {팀 ID: 값}}. 같은 구장의 여러 시즌을 합쳐 계산하므로 모든 시즌 일정을 받는다.
+
+    일정 조회가 하나라도 실패하면 None을 돌려준다. 호출하는 쪽은 직전에 저장한 파크팩터를 쓰고
+    실패로 알린다(중립값으로 정상 파크팩터를 덮어쓰지 않는다).
+    """
     try:
         games = {season: statsapi.fetch_games(level["sport_id"], season) for season in SEASONS}
         return parkfactors.compute(games)
     except Exception as error:
-        print(f"  [경고] {level['name']} 파크팩터를 구하지 못해 중립값을 씀: {error}", file=sys.stderr)
-        return {}
+        print(f"  [경고] {level['name']} 파크팩터를 구하지 못해 직전 저장값을 씀: {error}", file=sys.stderr)
+        return None
+
+
+def saved_park_factors(league, level, season):
+    """직전에 저장한 constants 파일의 파크팩터 {팀 약칭: 값}. 없으면 None."""
+    path = stats_path(league, level, "constants", season)
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["parkFactors"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def add_official_war(level, season, rows_by_group):
@@ -104,11 +117,17 @@ def collect_level(league, level, updated, seasons=SEASONS):
                 raise RuntimeError("선수 데이터가 비어 있음")
 
             # 세이버 지표 계산 (파크팩터는 팀 약칭 기준으로 바꿔서 넘긴다)
-            park = {
-                teams[team_id]: value
-                for team_id, value in park_by_season.get(season, {}).items()
-                if team_id in teams
-            }
+            if park_by_season is None:
+                park = saved_park_factors(league, level, season)
+                if park is None:
+                    raise RuntimeError("파크팩터 일정 조회 실패, 저장된 파크팩터도 없음")
+                ok = False  # 성적은 갱신하되 파크팩터는 직전 값이므로 실패로 알린다
+            else:
+                park = {
+                    teams[team_id]: value
+                    for team_id, value in park_by_season.get(season, {}).items()
+                    if team_id in teams
+                }
             constants = calc.apply(rows_by_group["batting"], rows_by_group["pitching"], park)
             if level.get("official_war"):
                 add_official_war(level, season, rows_by_group)

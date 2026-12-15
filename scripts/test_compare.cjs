@@ -6,7 +6,7 @@ const path = require('node:path');
 const common = fs.readFileSync(path.join(__dirname, '../js/common.js'), 'utf8');
 const source = fs.readFileSync(path.join(__dirname, '../js/compare.js'), 'utf8');
 function client() {
-  const context = {window:{}, fetch:async () => ({ok:false,status:404}), document:{querySelectorAll:() => [], body:{}},
+  const context = {window:{}, fetch:async () => ({ok:false,status:404}), document:{querySelector:() => null, querySelectorAll:() => [], body:{}},
     MutationObserver:class { observe() {} }, requestAnimationFrame:() => {}, URLSearchParams};
   vm.runInNewContext(common, context);
   vm.runInNewContext(source, context);

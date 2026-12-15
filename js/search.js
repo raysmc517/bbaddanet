@@ -56,7 +56,10 @@
     if (keyword.length < MIN_LENGTH) {
       $("resultWrap").hidden = true;
       $("status").className = "status";
-      $("status").textContent = "선수 " + players.length.toLocaleString("ko-KR") + "명 중에서 찾습니다. 이름을 " + MIN_LENGTH + "글자 이상 입력해 주세요.";
+      // 선수 이름은 영문으로만 저장돼 있어 한글은 normalize에서 지워진다. 글자 수 안내 대신 영문 검색을 안내한다.
+      $("status").textContent = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(state.search)
+        ? "선수 이름은 아직 영문으로만 찾을 수 있습니다. 영문으로 입력해 주세요 (예: Ohtani, Jung Hoo Lee)."
+        : "선수 " + players.length.toLocaleString("ko-KR") + "명 중에서 찾습니다. 이름을 " + MIN_LENGTH + "글자 이상 입력해 주세요.";
       return;
     }
     const found = find(keyword);

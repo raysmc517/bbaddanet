@@ -12,7 +12,7 @@
     { key: "division", label: "지구", left: true, value: (c) => c.divisionShort, text: (c) => escapeHtml(c.divisionShort || "-") },
     { key: "venue", label: "구장", left: true, value: (c) => c.venue.name, text: (c) => escapeHtml(c.venue.name || "-") },
     { key: "place", label: "위치", left: true, value: (c) => venue.place(c.venue), text: (c) => escapeHtml(venue.place(c.venue)) },
-    { key: "first", label: "창단", desc: "구단 첫 시즌", asc: true, value: (c) => c.firstYear, text: (c) => (has(c.firstYear) ? c.firstYear : "-") },
+    { key: "first", label: "첫 시즌", desc: "구단 첫 시즌", asc: true, value: (c) => c.firstYear, text: (c) => (has(c.firstYear) ? c.firstYear : "-") },
     { key: "titles", label: "우승", desc: "월드시리즈 우승 횟수", value: (c) => titles(c), text: (c) => (has(titles(c)) ? titles(c) + "회" : "-") },
     { key: "capacity", label: "수용 인원", value: (c) => c.venue.capacity, text: (c) => (has(c.venue.capacity) ? c.venue.capacity.toLocaleString("ko-KR") : "-") },
     { key: "turf", label: "잔디", left: true, value: (c) => venue.turf(c.venue.turf), text: (c) => venue.turf(c.venue.turf) },

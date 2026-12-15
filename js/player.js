@@ -80,7 +80,7 @@
     const info = window.BB.arrivalInfo(club, last, recruitment, abbr, ENTRY_TYPE);
     $("playerFacts").insertAdjacentHTML("afterbegin",
       '<div><dt>입단 경로</dt><dd>' + escapeHtml(info.text) +
-      (info.source ? ' <a class="muted" target="_blank" rel="noopener" href="' + escapeHtml(info.source) + '">공식 기록</a>' : "") +
+      (info.source ? ' <a class="muted" target="_blank" rel="noopener" href="' + window.BB.safeHref(info.source) + '">공식 기록</a>' : "") +
       (info.history ? ' <a class="muted" href="' + escapeHtml((document.body.dataset.playerView === "analysis" ? $("playerOverviewLink").getAttribute("href") : "") + '#playerTransfers') + '">이적 내역</a>' : "") + "</dd></div>");
   }
 
@@ -152,7 +152,7 @@
       .map((fact) => "<div><dt>" + fact[0] + "</dt><dd>" + escapeHtml(fact[1]) + "</dd></div>")
       .join("");
     if (signing && /^https:\/\//.test(signing.source || "")) {
-      $("playerFacts").insertAdjacentHTML("beforeend", '<div><dt>입단 정보 출처</dt><dd><a target="_blank" rel="noopener noreferrer" href="' + escapeHtml(signing.source) + '">' +
+      $("playerFacts").insertAdjacentHTML("beforeend", '<div><dt>입단 정보 출처</dt><dd><a target="_blank" rel="noopener noreferrer" href="' + window.BB.safeHref(signing.source) + '">' +
         SOURCE_LABEL(signing.source) + "</a></dd></div>");
     }
     $("profile").hidden = false;
@@ -261,24 +261,34 @@
   const ok = (v) => v !== null && v !== undefined && Number.isFinite(v);
   const div = (a, b) => (ok(a) && ok(b) && b > 0 ? a / b : null);
 
+  // 희생플라이는 1954년부터 공식 집계됐다. 그 전 시즌의 빈 SF는 MLB 공식 통산 출루율처럼 0으로 보고
+  // 출루율·BABIP 분모에만 쓴다. 통산 SF 칸 자체는 미제공(-)으로 둔다. 1954년 이후 빈 SF는 그대로 미제공이다.
+  const SF_FROM = 1954;
+
   function sumRows(group, rows) {
     const total = {};
     SUM_KEYS[group].forEach((key) => {
       total[key] = rows.every((row) => ok(row[key])) ? rows.reduce((sum, row) => sum + row[key], 0) : null;
     });
+    if (group === "batting" && total.SF === null
+      && rows.every((row) => ok(row.SF) || (Number.isFinite(row.season) && row.season < SF_FROM))) {
+      // 표에 그리지 않도록 열거되지 않는 속성으로 둔다
+      Object.defineProperty(total, "sfForRates", { value: rows.reduce((sum, row) => sum + (ok(row.SF) ? row.SF : 0), 0) });
+    }
     return total;
   }
 
   function addRates(group, t) {
     if (group === "batting") {
+      const sf = ok(t.SF) ? t.SF : t.sfForRates;
       t.AVG = div(t.H, t.AB);
-      t.OBP = ok(t.H) && ok(t.BB) && ok(t.HBP) && ok(t.SF) ? div(t.H + t.BB + t.HBP, t.AB + t.BB + t.HBP + t.SF) : null;
+      t.OBP = ok(t.H) && ok(t.BB) && ok(t.HBP) && ok(sf) ? div(t.H + t.BB + t.HBP, t.AB + t.BB + t.HBP + sf) : null;
       t.SLG = div(t.TB, t.AB);
       // MLB 공식 표기와 같게 소수 셋째 자리로 반올림한 출루율·장타율을 더한다 (예: .194 + .188 = .382)
       const r3 = (v) => Math.round(v * 1000) / 1000;
       t.OPS = ok(t.OBP) && ok(t.SLG) ? r3(t.OBP) + r3(t.SLG) : null;
       t.ISO = ok(t.SLG) && ok(t.AVG) ? t.SLG - t.AVG : null;
-      t.BABIP = ok(t.H) && ok(t.HR) && ok(t.SO) && ok(t.SF) ? div(t.H - t.HR, t.AB - t.SO - t.HR + t.SF) : null;
+      t.BABIP = ok(t.H) && ok(t.HR) && ok(t.SO) && ok(sf) ? div(t.H - t.HR, t.AB - t.SO - t.HR + sf) : null;
       t.BBp = div(t.BB, t.PA);
       t.Kp = div(t.SO, t.PA);
     } else {

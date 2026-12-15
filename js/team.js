@@ -110,7 +110,7 @@
     if (isMajor) links.push('<a href="roster.html?id=' + team.id + '">선수단</a>');
     if (isMajor) links.push('<a href="prospects.html?list=' + encodeURIComponent(team.abbr) + '">유망주 Top 30</a>');
     // 공식 홈페이지는 외부 사이트이므로 새 탭으로 연다
-    if (team.site) links.push('<a href="' + escapeHtml(team.site) + '" target="_blank" rel="noopener">공식 홈페이지 ↗</a>');
+    if (team.site) links.push('<a href="' + window.BB.safeHref(team.site) + '" target="_blank" rel="noopener">공식 홈페이지 ↗</a>');
     links.push('<a href="teams.html">구단 목록</a>');
     $("teamLinks").innerHTML = links.join("");
   }
@@ -171,11 +171,11 @@
       if (!photo || !/^https:\/\//.test(photo.url || "")) return;
       const box = $("venuePhoto");
       const license = photo.licenseUrl && /^https?:\/\//.test(photo.licenseUrl)
-        ? '<a href="' + escapeHtml(photo.licenseUrl) + '" target="_blank" rel="noopener">' + escapeHtml(photo.license) + "</a>"
+        ? '<a href="' + window.BB.safeHref(photo.licenseUrl) + '" target="_blank" rel="noopener">' + escapeHtml(photo.license) + "</a>"
         : escapeHtml(photo.license);
       // 구장 소개 카드 안에 작은 사진으로 넣고, 누르면 위키미디어 공용 원본을 연다 (2026-11-18 사용자 요구)
       box.innerHTML =
-        '<a href="' + escapeHtml(photo.file) + '" target="_blank" rel="noopener" title="원본 사진 보기">' +
+        '<a href="' + window.BB.safeHref(photo.file) + '" target="_blank" rel="noopener" title="원본 사진 보기">' +
         '<img src="' + escapeHtml(photo.url) + '" alt="' + escapeHtml($("venueName").textContent) + ' 사진" loading="lazy"' +
         (photo.width && photo.height ? ' width="' + photo.width + '" height="' + photo.height + '"' : "") + "></a>" +
         "<figcaption>사진: " + escapeHtml(photo.author) + " · " + license + " · 위키미디어 공용</figcaption>";
