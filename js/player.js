@@ -36,7 +36,7 @@
     const team = player.team
       ? (teamId ? (mlb ? window.BB.teamLogo(teamId, 22) : "") + '<a href="team.html?id=' + teamId + '">' + escapeHtml(player.team) + "</a>" : escapeHtml(player.team))
       : "";
-    const sub = [team, player.pos === "X" ? "" : escapeHtml(player.pos || ""), player.number ? "#" + escapeHtml(player.number) : ""].filter(Boolean);
+    const sub = [team, escapeHtml(window.BB.posName(player.pos)), player.number ? "#" + escapeHtml(player.number) : ""].filter(Boolean);
     // 팬이 먼저 찾는 투타·나이·신체를 이름 아래에 바로 보여준다(2026-12-15 2차 화면 개선). 자세한 프로필은 아래 펼쳐보기에 그대로 둔다.
     const hands = (HAND[player.throws] ? HAND[player.throws] + "투" : "") + (HAND[player.bats] ? HAND[player.bats] + "타" : "");
     const body = [player.heightCm ? player.heightCm + "cm" : "", player.weightKg ? player.weightKg + "kg" : ""].filter(Boolean).join("/");
@@ -275,6 +275,10 @@
   // 출루율·BABIP 분모에만 쓴다. 통산 SF 칸 자체는 미제공(-)으로 둔다. 1954년 이후 빈 SF는 그대로 미제공이다.
   const SF_FROM = 1954;
 
+  const PAST_SABER = " 2023년까지의 MLB wOBA·wRC+·FIP·ERA-·FIP-는 그 시즌 리그 기준으로 자체 계산했고, 간이 WAR는 2024년부터만 있습니다.";
+  // 과거 시즌에 여러 팀에서 뛴 해의 세이버 지표 (js/saber.js). 못 읽었으면 null
+  let saberTotals = null;
+
   function sumRows(group, rows) {
     const total = {};
     SUM_KEYS[group].forEach((key) => {
@@ -284,6 +288,10 @@
       && rows.every((row) => ok(row.SF) || (Number.isFinite(row.season) && row.season < SF_FROM))) {
       // 표에 그리지 않도록 열거되지 않는 속성으로 둔다
       Object.defineProperty(total, "sfForRates", { value: rows.reduce((sum, row) => sum + (ok(row.SF) ? row.SF : 0), 0) });
+    }
+    if (saberTotals) {
+      total.WAR = window.BB.saber.sumWar(saberTotals, group, rows);
+      Object.assign(total, window.BB.saber.seasonTotal(saberTotals, group, rows));
     }
     return total;
   }
@@ -436,7 +444,7 @@
     const showLevel = new Set(rows.map((row) => row.level)).size > 1;
     const head =
       '<tr><th class="col-season">시즌</th>' + (showLevel ? '<th class="col-team">레벨</th>' : "") + '<th class="col-team">팀</th>' +
-      columns.map((column) => '<th title="' + escapeHtml(column.desc) + '">' + escapeHtml(column.label) + "</th>").join("") +
+      columns.map((column) => '<th title="' + escapeHtml(column.desc) + '">' + window.BB.termLink(column.key, column.label) + "</th>").join("") +
       (showAwards ? '<th class="col-awards">수상</th>' : "") +
       "</tr>";
 
@@ -548,7 +556,7 @@
         '<div class="summary-block"><h2>' + latest + " " + (group === "batting" ? "타격" : "투구") + " · " + label + "</h2>" +
         '<dl class="season-highlights">' + highlights.map((column) => '<div><dt>' + escapeHtml(column.label) + '</dt><dd>' + cell(column, seasonRow) + '</dd></div>').join("") + '</dl>' +
         '<div class="table-scroll"><table class="stats career summary-table"><thead><tr><th class="col-season"></th>' +
-        columns.map((column) => '<th title="' + escapeHtml(column.desc) + '">' + escapeHtml(column.label) + "</th>").join("") +
+        columns.map((column) => '<th title="' + escapeHtml(column.desc) + '">' + window.BB.termLink(column.key, column.label) + "</th>").join("") +
         "</tr></thead><tbody>" +
         line(latest + " 시즌", seasonRow) +
         line(label + " 통산 <span class=\"muted\">" + seasons + "시즌</span>", careerRow, "summary-career") +
@@ -645,6 +653,10 @@
     } catch (error) {
       recruitment = null;
     }
+    if (window.BB.saber && window.BB.saber.needed(player)) {
+      const values = await loadJson(window.BB.saber.url(player.id)).catch(() => null);
+      if (values) saberTotals = window.BB.saber.apply(player, values[player.id]);
+    }
     $("status").textContent = "";
     renderProfile();
     const params = new URLSearchParams(location.search);
@@ -697,11 +709,11 @@
     $("status").textContent = player.careerStatus === "no_records"
       ? "공식 데이터에서 제공된 프로 경기 기록이 없습니다."
       : player.past && pastWithMinors(player)
-      ? "2000년 이후 MLB에 출전한 은퇴 선수는 MLB·마이너리그 정규시즌 기록을 제공합니다. 마이너리그 재활 경기도 포함되며, 해외 리그 기록과 과거 시즌 세이버 지표는 제공하지 않습니다."
+      ? "2000년 이후 MLB에 출전한 은퇴 선수는 MLB·마이너리그 정규시즌 기록을 제공합니다. 마이너리그 재활 경기도 포함되며, 해외 리그 기록은 제공하지 않습니다." + PAST_SABER
       : player.past
-      ? "2000년 이전에 MLB 경력을 마친 은퇴 선수는 MLB 정규시즌 기록만 제공합니다. 마이너리그와 해외 리그 기록은 포함하지 않으며, 과거 시즌 세이버 지표는 아직 제공하지 않습니다."
+      ? "2000년 이전에 MLB 경력을 마친 은퇴 선수는 MLB 정규시즌 기록만 제공합니다. 마이너리그와 해외 리그 기록은 포함하지 않습니다." + PAST_SABER
       : player.careerUpdated
-      ? "MLB·마이너리그의 최초 제공 시즌부터 표시합니다. 해외 리그 및 원본 미제공 기록은 포함되지 않을 수 있습니다. 과거 세이버 지표는 계산 근거가 있는 경우에만 제공합니다."
+      ? "MLB·마이너리그의 최초 제공 시즌부터 표시합니다. 해외 리그 및 원본 미제공 기록은 포함되지 않을 수 있습니다." + (saberTotals ? PAST_SABER : "")
       : "저장된 시즌 기록입니다. 전체 프로 커리어 데이터는 아직 수집되지 않았습니다.";
     if (analysisView) $("status").textContent = "상세 기록·분석 · 분석 시즌을 고르면 이 화면의 모든 기록이 함께 바뀝니다.";
 

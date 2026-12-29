@@ -31,7 +31,7 @@
       ["포스트시즌 진출", rows.filter((row) => row.post).length + "회"],
       ["리그 우승", rows.filter(isPennant).length + "회"],
       ["월드시리즈 우승", rows.filter((row) => row.post === "WS").length + "회"],
-      ["지구 1위", rows.filter((row) => row.rankType === "div" && row.rank === 1).length + "회"],
+      ["지구 우승", window.BB.divisionTitles(rows).length + "회"],
     ]);
   }
 
@@ -40,9 +40,9 @@
     $("seasonHead").innerHTML =
       '<tr><th class="col-season">시즌</th><th class="col-name">팀</th><th class="col-team">리그</th>' +
       "<th>승</th><th>패</th>" + (ties ? "<th>무</th>" : "") +
-      '<th>승률</th><th class="col-team">순위</th><th title="1위와의 승차">게임차</th>' +
+      '<th>승률</th><th class="col-team">순위</th><th title="1위와의 승차">' + window.BB.termLink("GB", "게임차") + "</th>" +
       '<th>득점</th><th>실점</th><th title="득점 - 실점">득실차</th>' +
-      '<th title="득점·실점으로 계산한 피타고리안 기대 승패 (지수 1.83)">기대 승패</th>' +
+      '<th title="득점·실점으로 계산한 피타고리안 기대 승패 (지수 1.83)">' + window.BB.termLink("xW", "기대 승패") + "</th>" +
       '<th class="col-team">포스트시즌</th></tr>';
     $("seasonBody").innerHTML = rows.map((row) => {
       const diff = has(row.RS) && has(row.RA) ? row.RS - row.RA : null;

@@ -67,6 +67,10 @@ def normalize(name):
     return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower())
 
 
+# 금액과 단위. 원문의 "$37.5.M"처럼 숫자 뒤에 마침표가 잘못 붙은 표기도 읽는다(2026-12 SD 사례).
+AMOUNT = r"([\d,]*\d(?:\.\d+)?)\.?([MK]?)"
+
+
 def dollars(amount, suffix=""):
     return int(Decimal(amount.replace(",", "")) * {"M": 1000000, "K": 1000, "": 1}[suffix.upper()])
 
@@ -76,7 +80,7 @@ def parse(html):
     result = []
     for p in root.descendants("p"):
         text = " ".join(p.text().split())
-        match = re.fullmatch(r"(.+?)\s+(rhp|lhp|[a-z0-9/-]+)\s*\|\s*(\d+) years?(?:/\$([\d.,]+)([MK]?))?\s*\((\d{4})(?:[-–](\d{2,4}))?\)(.*?)(?:\|)?", text)
+        match = re.fullmatch(r"(.+?)\s+(rhp|lhp|[a-z0-9/-]+)\s*\|\s*(\d+) years?(?:/\$" + AMOUNT + r")?\s*\((\d{4})(?:[-–](\d{2,4}))?\)(.*?)(?:\|)?", text)
         if not match or match[2] not in ("rhp", "lhp", "c", "1b", "2b", "3b", "ss", "lf", "cf", "rf", "of", "dh", "inf", "of-ss", "1b-of", "inf-of"):
             continue
         name, pos, years, amount, suffix, first, last, tail = match.groups()
@@ -100,9 +104,9 @@ def parse(html):
                     for li in entry.descendants("li"):
                         line = " ".join(li.text().split())
                         # 조건·옵션·상향 조정 등이 포함된 행은 추정하지 않는다.
-                        token = r"(\d{2})(?:[-–](\d{2}))?\s*:\s*\$([\d.,]+)([MK]?)"
+                        token = r"(\d{2})(?:[-–](\d{2}))?\s*:\s*\$" + AMOUNT
                         matches = list(re.finditer(token, line))
-                        rest = re.sub(token, "", line).strip(" ,;")
+                        rest = re.sub(token, "", line).strip(" ,;.")
                         if matches and not rest:
                             for m in matches:
                                 a, b = 2000 + int(m[1]), 2000 + int(m[2] or m[1])

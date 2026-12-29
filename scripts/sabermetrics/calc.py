@@ -102,9 +102,9 @@ def _park(row, park_factors):
 
 
 def _apply_batting(batting, c, park_factors):
-    # 하위 리그별 타석당 wRC (wRC+의 분모)
+    # 하위 리그별 타석당 wRC (wRC+의 분모). 지명타자가 없던 시즌의 투수 타석은 뺀다(과거 시즌만 표시가 있다, past_saber.py)
     sub_wrc = {}
-    for sub, rows in _by_sub(batting).items():
+    for sub, rows in _by_sub([row for row in batting if not row.get("pitcher")] or batting).items():
         woba = _woba(_sum(rows, BAT_KEYS), c["weights"])
         sub_wrc[sub] = (woba - c["wOBA"]) / c["scale"] + c["runsPerPA"] if woba is not None else c["runsPerPA"]
 

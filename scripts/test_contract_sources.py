@@ -19,6 +19,11 @@ class ContractSourceTest(unittest.TestCase):
         self.assertEqual(rows[0]["salaries"], [{"from": 2026, "to": 2026, "baseUSD": 5000000}, {"from": 2027, "to": 2027, "baseUSD": 5500000}])
         self.assertNotIn("arbitrary", str(rows))
 
+    def test_stray_period_after_amount_does_not_drop_the_whole_team(self):
+        rows = source.parse(page("2 years/$75.M (2026-27)", "<li>26:$37.5.M, 27:$37.5M.</li>"))
+        self.assertEqual(rows[0]["totalUSD"], 75000000)
+        self.assertEqual([s["baseUSD"] for s in rows[0]["salaries"]], [37500000, 37500000])
+
     def test_unknown_money_and_conditional_salary_are_not_zero_or_guessed(self):
         rows = source.parse(page("1 year (2026)", "<li>26:$1M if in majors, $200,000 in minors</li>"))
         self.assertIsNone(rows[0]["totalUSD"])

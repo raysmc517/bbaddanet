@@ -4,7 +4,7 @@ import json
 import tempfile
 import sys
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -40,6 +40,17 @@ class ZoneTest(unittest.TestCase):
              mock.patch("builtins.print"):
             self.assertEqual(zones.main(), 1)
         self.assertEqual(collect.call_args_list, [mock.call(2026, False, 1), mock.call(2025, False, 1), mock.call(2024, False, 1)])
+
+    def test_before_first_game_is_not_a_failure_but_missing_results_are(self):
+        def schedule(day):
+            game = {"gamePk": 1, "gameType": "R", "officialDate": day, "status": {"abstractGameState": "Preview"}}
+            return mock.Mock(json=lambda: {"dates": [{"date": day, "games": [game]}]})
+        today = datetime.now(timezone(timedelta(hours=9))).date()
+        with mock.patch.object(sys, "argv", ["zones.py", "--current-season"]), mock.patch("builtins.print"):
+            with mock.patch.object(zones, "fetch", return_value=schedule(str(today + timedelta(days=80)))):
+                self.assertEqual(zones.main(), 0)
+            with mock.patch.object(zones, "fetch", return_value=schedule(str(today - timedelta(days=5)))):
+                self.assertEqual(zones.main(), 1)
 
     def test_completed_past_season_skips_network_but_refresh_and_missing_bucket_do_not(self):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(zones, "DATA", Path(directory)):

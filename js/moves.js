@@ -9,7 +9,9 @@
   const $ = (id) => document.getElementById(id);
 
   // 2024~: 모든 이동(scripts/moves.py), 2009~2023: 이적만(scripts/past_moves.py). 최신 시즌부터.
-  const SEASONS = Array.from({ length: 2026 - 2009 + 1 }, (_, i) => 2026 - i);
+  // 연도 목록은 data/move_seasons.json(이동이 있는 해)에서 읽는다. 성적 시즌보다 먼저 새해가 생긴다(1월의 비시즌 이동).
+  // 못 읽으면 아래 목록을 쓴다.
+  let SEASONS = Array.from({ length: 2026 - 2009 + 1 }, (_, i) => 2026 - i);
   const PAGE = 80; // 한 번에 보여줄 소식 수
 
   // 종류: 이름, 배지 색 구분
@@ -24,7 +26,7 @@
     fa: "FA 선언",
   };
 
-  const state = { season: String(SEASONS[0]), type: "", team: "", month: "", search: "", shown: PAGE };
+  const state = { season: "", type: "", team: "", month: "", search: "", shown: PAGE };
   let clubs = {}; // 구단 ID → {abbr, name}
   let events = [];
   let request = 0; // 시즌을 빠르게 바꾸면 늦게 온 이전 응답을 버린다
@@ -112,9 +114,9 @@
     });
     if (lastDate) html += "</ol>";
     $("feed").innerHTML = html || '<p class="status">조건에 맞는 이동이 없습니다.</p>';
-    $("status").textContent = state.season + " 시즌 · " + rows.length.toLocaleString("ko-KR") + "건" +
+    $("status").textContent = state.season + "년 · " + rows.length.toLocaleString("ko-KR") + "건" +
       (rows.length > shown.length ? " 중 최근 " + shown.length + "건" : "") +
-      (scope === "transfers" ? " · 이 시즌은 트레이드·FA 계약·웨이버 클레임·방출·FA 선언만 있습니다" : "");
+      (scope === "transfers" ? " · 이 해는 트레이드·FA 계약·웨이버 클레임·방출·FA 선언만 있습니다" : "");
     $("more").innerHTML = rows.length > shown.length
       ? '<button type="button" class="link-button" id="moreButton">' + Math.min(PAGE, rows.length - shown.length) + "건 더 보기</button>"
       : "";
@@ -179,6 +181,13 @@
   }
 
   async function init() {
+    try {
+      const index = await loadJson("data/move_seasons.json");
+      if (index.seasons.length) SEASONS = index.seasons;
+    } catch (error) {
+      // 목록이 없어도 기본 연도로 진행한다
+    }
+    state.season = String(SEASONS[0]);
     readUrl();
     $("seasonSelect").innerHTML = SEASONS.map((s) => '<option value="' + s + '">' + s + "</option>").join("");
     $("seasonSelect").value = state.season;

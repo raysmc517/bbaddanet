@@ -1,4 +1,4 @@
-"""MLB 리그 전체 선수 이동 소식 생성: python scripts/moves.py [--season 2026]
+"""MLB 리그 전체 선수 이동 소식 생성: python scripts/moves.py [--season 2026 | --current-season]
 
 rosters.py가 구단별로 받아 둔 이동 기록(data/rosters/{시즌}/{구단 ID}.json의 moves)을 합쳐
 data/moves_{시즌}.json 하나로 만든다. 외부 요청은 하지 않는다. rosters.py 뒤에 실행한다.
@@ -8,6 +8,9 @@ data/moves_{시즌}.json 하나로 만든다. 외부 요청은 하지 않는다.
 - 같은 트레이드·웨이버 클레임은 양쪽 구단 파일에 모두 있으므로 한 건으로 묶는다.
   트레이드는 날짜와 원문 설명이 같은 기록을 한 건으로 보고, 선수마다 어느 구단에서 어느 구단으로 갔는지 남긴다.
 - 공식 처리된 이동만 있다(보도·루머 없음). 원문 설명은 번역하지 않는다.
+- 파일은 이동한 날짜의 해로 나눈다. 최근 시즌 선수단 파일에는 해를 넘긴 비시즌 이동도 있으므로
+  (rosters.moves_period) 2026 시즌 파일에서 data/moves_2027.json도 만들어진다. 2027년 이동이 생기기 전에는 만들지 않는다.
+- 화면의 연도 목록은 data/move_seasons.json이다(이동이 있는 해, 최신순).
 - 구단 파일이 30개가 아니면 기존 파일을 그대로 둔다.
 - 선수 페이지의 "입단 경로"용으로 선수별 마지막 영입(트레이드·FA 계약·웨이버 클레임)을 data/arrivals.json에 모은다.
   {선수 ID: [날짜, 종류, 간 구단 ID, 떠난 구단 ID 또는 None]}. 2009~2023 시즌 이적(past_moves.py)도 함께 본다.
@@ -21,9 +24,9 @@ import sys
 from pathlib import Path
 
 from careers import write
+from rosters import SEASONS
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-SEASONS = [2026, 2025, 2024]  # rosters.py의 SEASONS와 같게 유지한다
 MLB_CLUBS = 30
 
 # 한 구단 기록의 이동 종류 → 리그 소식의 종류. 없는 종류는 넣지 않는다.
@@ -177,7 +180,31 @@ def save_arrivals():
     for rows in histories.values():
         rows.sort(key=lambda row: (row["date"], row["type"]), reverse=True)
     write(DATA / "player_moves.json", histories)
+    save_seasons()
     return len(arrivals)
+
+
+def save_seasons():
+    """이동 파일이 있는 해 목록(최신순)을 저장한다. 이동 페이지와 대문이 읽는다."""
+    years = sorted((int(path.stem.split("_")[1]) for path in DATA.glob("moves_*.json")), reverse=True)
+    write(DATA / "move_seasons.json", {"seasons": years})
+    return years
+
+
+def by_year(payload):
+    """시즌 선수단의 이동 → {해: 파일 내용}. 최근 시즌만 다음 해의 이동을 따로 나눈다. 순수 함수.
+
+    지난 시즌 선수단 파일에 남아 있는 다음 해 이동은 버린다. 그 해의 선수단 파일이 더 완전하기 때문이다.
+    """
+    season = payload["season"]
+    years = {season: []}
+    for event in payload["events"]:
+        year = int(event["date"][:4]) if event["date"] else season
+        if year <= season:
+            years[season].append(event)
+        elif season == SEASONS[0]:
+            years.setdefault(year, []).append(event)
+    return {year: {**payload, "season": year, "events": events} for year, events in years.items()}
 
 
 def build(season):
@@ -200,17 +227,19 @@ def build(season):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--season", type=int, help="이 시즌만 만든다 (기본: 전 시즌)")
+    parser.add_argument("--current-season", action="store_true", help=f"{SEASONS[0]} 시즌(과 그 뒤 비시즌)만 만든다 (일일 갱신)")
     args = parser.parse_args()
     failed = 0
-    for season in [args.season] if args.season else SEASONS:
+    for season in [args.season] if args.season else SEASONS[:1] if args.current_season else SEASONS:
         try:
             payload = build(season)
         except Exception as error:
             print(f"[실패] {season} 이동 소식: {error} (기존 파일 유지)", file=sys.stderr)
             failed = 1
             continue
-        write(DATA / f"moves_{season}.json", payload)
-        print(f"{season} 이동 소식 {len(payload['events'])}건 저장")
+        for year, item in by_year(payload).items():
+            write(DATA / f"moves_{year}.json", item)
+            print(f"{year} 이동 소식 {len(item['events'])}건 저장")
     # 입단 경로 색인은 저장된 시즌 파일 전체로 만든다 (이번에 실패한 시즌은 직전 파일을 쓴다)
     print(f"입단 경로 {save_arrivals()}명 저장")
     return failed

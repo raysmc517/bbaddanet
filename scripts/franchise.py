@@ -84,32 +84,36 @@ def parse_postseason(data):
         kind = series.get("series", {}).get("gameType") or str(series.get("series", {}).get("id", ""))[:1]
         if kind not in ROUNDS:
             continue
-        wins = {}
+        # 원본이 같은 라운드의 두 시리즈를 하나로 묶은 해가 있어(2003·2004·2011 디비전시리즈) 맞붙은 두 팀으로 나눈다
+        pairs = {}
+        seen = set()  # 중단됐다 이어진 경기는 두 번 들어 있다 (2011-09-30 DET-NYY)
         for game in series.get("games", []):
+            if game.get("gamePk") in seen:
+                continue
             if game.get("status", {}).get("abstractGameState") != "Final":
                 continue
-            for side in ("away", "home"):
-                team = game.get("teams", {}).get(side, {})
-                team_id = team.get("team", {}).get("id")
-                if team_id is None:
-                    continue
-                wins.setdefault(team_id, 0)
-                if team.get("isWinner"):
-                    wins[team_id] += 1
-        if len(wins) != 2:
-            continue
-        (a, a_wins), (b, b_wins) = sorted(wins.items())
-        if a_wins == b_wins:
-            continue  # 진행 중이거나 판정할 수 없는 시리즈
-        winner, loser = (a, b) if a_wins > b_wins else (b, a)
-        order = ROUNDS.index(kind)
-        results = {loser: kind}
-        if kind == "W":
-            results[winner] = "WS"
-        for team_id, result in results.items():
-            rank = order + (1 if result == "WS" else 0)
-            if team_id not in best or rank > best[team_id][0]:
-                best[team_id] = (rank, result)
+            sides = {side.get("team", {}).get("id"): bool(side.get("isWinner")) for side in game.get("teams", {}).values()}
+            # 연기된 경기는 승자 없는 기록이 먼저 한 번 더 들어 있다 (2011-10-26 WS 6차전). 승자가 있는 기록만 센다
+            if len(sides) != 2 or None in sides or sum(sides.values()) != 1:
+                continue
+            wins = pairs.setdefault(tuple(sorted(sides)), dict.fromkeys(sides, 0))
+            for team_id, won in sides.items():
+                wins[team_id] += won
+            if game.get("gamePk"):
+                seen.add(game["gamePk"])
+        for wins in pairs.values():
+            (a, a_wins), (b, b_wins) = sorted(wins.items())
+            if a_wins == b_wins:
+                continue  # 진행 중이거나 판정할 수 없는 시리즈
+            winner, loser = (a, b) if a_wins > b_wins else (b, a)
+            order = ROUNDS.index(kind)
+            results = {loser: kind}
+            if kind == "W":
+                results[winner] = "WS"
+            for team_id, result in results.items():
+                rank = order + (1 if result == "WS" else 0)
+                if team_id not in best or rank > best[team_id][0]:
+                    best[team_id] = (rank, result)
     return {team_id: result for team_id, (_rank, result) in best.items()}
 
 
@@ -135,7 +139,7 @@ def fetch_season(season):
             "/schedule/postseason/series",
             {
                 "season": season, "sportId": 1,
-                "fields": "series,id,gameType,games,teams,away,home,team,isWinner,status,abstractGameState",
+                "fields": "series,id,gameType,games,gamePk,teams,away,home,team,isWinner,status,abstractGameState",
             },
         )
         post = parse_postseason(series)

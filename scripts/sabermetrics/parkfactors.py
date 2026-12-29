@@ -38,7 +38,11 @@ def _tally(games):
 
 def compute(games_by_season):
     """{시즌: 경기 목록} → {시즌: {팀 ID: 파크팩터}}"""
-    tallies = {season: _tally(games) for season, games in games_by_season.items()}
+    return from_tallies({season: _tally(games) for season, games in games_by_season.items()})
+
+
+def from_tallies(tallies):
+    """{시즌: _tally 결과} → {시즌: {팀 ID: 파크팩터}}. 과거 시즌은 저장해 둔 집계로 계산한다(past_saber.py)."""
     result = {}
     for season, teams in tallies.items():
         factors = {}

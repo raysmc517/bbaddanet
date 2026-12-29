@@ -292,7 +292,7 @@
       '<option value="">' + state.season + "년 전체 (" + byType.length + ")</option>" +
       months.map((month) =>
         '<option value="' + month + '"' + (month === state.month ? " selected" : "") + (count(month) || month === state.month ? "" : " disabled") + ">" +
-        Number(month.slice(5)) + "월 (" + count(month) + ")</option>"
+        (month.slice(0, 4) === String(state.season) ? "" : month.slice(0, 4) + "년 ") + Number(month.slice(5)) + "월 (" + count(month) + ")</option>"
       ).join("") + "</select></label>"
     );
   }
@@ -358,11 +358,12 @@
         ? "액티브 로스터는 26인(9월부터 28인)입니다. 40인 로스터는 액티브 선수와 마이너리그에 내려간 선수, 단기 부상자 명단 선수를 포함하고 60일 부상자 명단 선수는 규정에 따라 제외합니다. 나이는 기준일의 만 나이입니다."
         : "지금은 정규시즌이 아니어서 액티브 로스터(26인)가 없으므로 40인 로스터를 보여줍니다. 비시즌의 부상자 명단 표시는 원본에 남은 값이며 실제 명단 운영과 다를 수 있습니다. 나이는 기준일의 만 나이입니다."
       : view.key === "moves"
-      ? state.season + "년 1~12월의 MLB 선수 이동입니다. 콜업은 리콜과 계약 선택(40인 명단에 새로 올리며 부르는 것, 첫 콜업인 경우가 많음)을 포함합니다. 마이너리그 내 배정, 마이너 계약, 등번호 변경은 넣지 않았습니다. 행에 마우스를 올리면 원문을 볼 수 있고, 부상 내용은 원문 그대로입니다."
+      ? state.season + "년 1월부터 " + (state.season === seasons[0] ? "지금까지" : "12월까지") + "의 MLB 선수 이동입니다. 콜업은 리콜과 계약 선택(40인 명단에 새로 올리며 부르는 것, 첫 콜업인 경우가 많음)을 포함합니다. 마이너리그 내 배정, 마이너 계약, 등번호 변경은 넣지 않았습니다. 행에 마우스를 올리면 원문을 볼 수 있고, 부상 내용은 원문 그대로입니다."
       : "시즌 중 한 번이라도 구단 명단에 있었던 선수와 이 구단에서 거둔 정규시즌 기록입니다. 시즌 중 이적한 선수는 이 구단 기록만 셉니다. 등번호와 포지션은 원본의 마지막 값입니다. 나이는 그해 6월 30일 기준 만 나이입니다.";
     // 지명타자·포지션 미확인 선수는 포지션 버튼에 없어 버튼 숫자의 합이 전체보다 작다 (2026-12-15)
     const unlisted = view.key === "moves" ? 0 : view.rows.filter((r) => !POS_FILTERS.some((f) => f.types && f.types.includes(r.posType))).length;
     if (unlisted) $("rosterNote").textContent += " 지명타자 등 " + unlisted + "명은 포지션 버튼에 없어 '전체'에서만 보입니다.";
+    if (view.key === "season") $("rosterNote").innerHTML += "<br>" + window.BB.termLegend(BAT_COLUMNS.concat(PIT_COLUMNS));
     $("status").hidden = true;
     $("updatedText").textContent = "선수단 갱신: " + new Date(data.updated).toLocaleString("ko-KR");
     writeUrl();

@@ -1385,3 +1385,8 @@ table.stats {
 }
 @keyframes skeleton-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .home-preview[aria-busy="true"]::after { animation: none; } }
+
+/* 표 제목의 용어 설명 링크: 평소에는 제목 글자처럼, 가리키면 밑줄 */
+.term-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.page-note .term-link { color: var(--accent); text-decoration: none; }
+.term-link:hover { text-decoration: underline; }

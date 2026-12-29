@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -85,6 +86,25 @@ class AverageTest(unittest.TestCase):
             with mock.patch.object(context, "DATA", root), mock.patch("sys.argv", ["player_context.py", "--from", "2025", "--to", "2025"]), mock.patch.object(context, "splits", side_effect=ValueError("빈 응답")):
                 self.assertEqual(context.main(), 1)
             self.assertEqual(path.read_bytes(), before)
+
+    def test_opening_state(self):
+        self.assertEqual(context.opening_state("2027-01-01", "2027-03-24"), "before")
+        self.assertEqual(context.opening_state("2027-03-24", "2027-03-24"), "opening")
+        self.assertEqual(context.opening_state("2027-03-31", "2027-03-24"), "open")
+        self.assertEqual(context.opening_state("2027-05-01", None), "open")
+
+    def run_current(self, state):
+        season = str(datetime.now(timezone.utc).year)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(context, "DATA", Path(folder)), \
+             mock.patch("sys.argv", ["player_context.py"]), mock.patch.object(context, "opening_state", return_value=state), \
+             mock.patch.object(context.statsapi, "fetch_season_dates", return_value={}), \
+             mock.patch.object(context, "average", side_effect=ValueError("빈 응답")) as average:
+            return context.main(), average.call_count, season
+
+    def test_before_opening_is_skipped_but_real_failure_is_reported(self):
+        self.assertEqual(self.run_current("before")[:2], (0, 0))
+        self.assertEqual(self.run_current("opening")[:2], (0, 1))
+        self.assertEqual(self.run_current("open")[:2], (1, 1))
 
 
 if __name__ == "__main__":

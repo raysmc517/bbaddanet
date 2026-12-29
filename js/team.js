@@ -161,6 +161,13 @@
     $("historyLinks").innerHTML = '<a href="franchise.html?id=' + team.id + '">연도별 성적 보기 (승패·순위·포스트시즌) →</a>';
     $("historyLists").innerHTML = blocks.join("");
     $("historySection").hidden = false;
+    // 지구 우승 횟수는 연도별 성적 파일로 센다. 못 읽으면 칸을 만들지 않는다
+    loadJson("data/franchise/" + team.id + ".json").then((data) => {
+      const titles = window.BB.divisionTitles(data.seasons);
+      $("historyFacts").querySelector("div:nth-child(2)").insertAdjacentHTML("afterend", facts([
+        ["지구 우승", '<a href="franchise.html?id=' + team.id + '">' + titles.length + "회</a>" + (titles.length ? ' <span class="muted">최근 ' + titles[0].season + "년</span>" : "")],
+      ]));
+    }).catch(() => {});
   }
 
   // 구장 사진 (2026-11-18 사용자 결정): 파일을 저장하지 않고 위키미디어 공용 사진 주소로 걸어 표시하며

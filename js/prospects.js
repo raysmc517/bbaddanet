@@ -4,16 +4,52 @@
 (function () {
   "use strict";
 
-  const { fmt, escapeHtml, loadJson } = window.BB;
+  const { fmt, escapeHtml, loadJson, sortLabel, keepSortFocus } = window.BB;
 
   const LEVEL_ORDER = ["MLB", "AAA", "AA", "A+", "A", "ROK"];
   const STAT_LEVELS = ["MLB", "AAA", "AA", "A+", "A", "High-A", "Single-A", "Low-A"]; // 성적을 제공하는 레벨
 
   const $ = (id) => document.getElementById(id);
-  const state = { list: "top100", type: "", level: "", search: "" };
+  const state = { list: "top100", type: "", pos: "", org: "", level: "", search: "", sortKey: "rank", sortDir: "asc" };
   let data = null;
 
-  const isPitcher = (pos) => pos.includes("HP") || ["P", "SP", "RP"].includes(pos);
+  // 원본 포지션은 "SS/2B"처럼 여럿일 수 있다. 투타겸업(SS/RHP)은 타자와 투수 양쪽에서 보인다
+  const positions = (p) => (p.pos || "").split("/").filter(Boolean);
+  const isPitcher = (pos) => ["RHP", "LHP", "P", "SP", "RP"].includes(pos);
+  const POSITIONS = [["RHP", "우완 투수"], ["LHP", "좌완 투수"], ["C", "포수"], ["1B", "1루수"], ["2B", "2루수"], ["3B", "3루수"], ["SS", "유격수"],
+    ["INF", "내야수 (세부 미정)"], ["OF", "외야수"], ["UTIL", "유틸리티"]];
+
+  // 정렬할 수 있는 열. value가 없는 선수는 방향과 관계없이 맨 아래에 둔다. asc: 처음 누르면 오름차순
+  const SORTS = {
+    rank: { asc: true, value: (p) => p.rank },
+    move: { value: (p) => (known(p.prev) ? p.prev - p.rank : null) },
+    name: { asc: true, value: (p) => p.nameKo || p.name },
+    org: { asc: true, value: (p) => p.org || null },
+    top100: { asc: true, value: (p) => { const rank = top100Ranks().get(p.id); return known(rank) ? rank : null; } },
+    age: { asc: true, value: (p) => p.age || null },
+    level: { value: (p) => { const index = LEVEL_ORDER.indexOf(p.level); return index < 0 ? null : -index; } },
+    eta: { asc: true, value: (p) => p.eta || null },
+  };
+  const known = (value) => value !== null && value !== undefined;
+
+  function sortPlayers(rows) {
+    const { value } = SORTS[state.sortKey];
+    const sign = state.sortDir === "asc" ? 1 : -1;
+    const keyed = rows.map((p) => ({ p, key: value(p) }));
+    keyed.sort((a, b) => {
+      if (!known(a.key) || !known(b.key)) return known(a.key) ? -1 : known(b.key) ? 1 : a.p.rank - b.p.rank;
+      const diff = typeof a.key === "string" ? a.key.localeCompare(b.key) : a.key - b.key;
+      return diff * sign || a.p.rank - b.p.rank;
+    });
+    return keyed.map((item) => item.p);
+  }
+
+  function headCell(key, label, cls, desc) {
+    const sorted = state.sortKey === key && !(key === "rank" && state.sortDir === "asc");
+    const mark = sorted ? (state.sortDir === "asc" ? " ▲" : " ▼") : "";
+    return '<th class="sortable' + (cls ? " " + cls : "") + (sorted ? " sorted" : "") + '" data-key="' + key + '"' + (desc ? ' title="' + escapeHtml(desc) + '"' : "") +
+      ' aria-sort="' + (sorted ? (state.sortDir === "asc" ? "ascending" : "descending") : "none") + '">' + sortLabel(label, mark) + "</th>";
+  }
   const levelLabel = (level) => ({ "A+": "High-A", A: "Single-A", ROK: "Rookie" }[level] || level);
   const levelBadge = (level) =>
     level ? '<span class="level' + (level === "MLB" ? " level-mlb" : "") + '">' + escapeHtml(levelLabel(level)) + "</span>" : "-";
@@ -33,6 +69,10 @@
     const params = new URLSearchParams(location.search);
     if (params.get("list")) state.list = params.get("list");
     if (["bat", "pit"].includes(params.get("type"))) state.type = params.get("type");
+    if (POSITIONS.some(([key]) => key === params.get("pos"))) state.pos = params.get("pos");
+    if (params.get("org")) state.org = params.get("org");
+    if (Object.hasOwn(SORTS, params.get("sort") || "")) state.sortKey = params.get("sort");
+    if (["asc", "desc"].includes(params.get("dir"))) state.sortDir = params.get("dir");
     if (params.get("level")) state.level = params.get("level");
     if (params.get("q")) state.search = params.get("q");
   }
@@ -41,7 +81,13 @@
     const params = new URLSearchParams();
     if (state.list !== "top100") params.set("list", state.list);
     if (state.type) params.set("type", state.type);
+    if (state.pos) params.set("pos", state.pos);
+    if (state.org) params.set("org", state.org);
     if (state.level) params.set("level", state.level);
+    if (state.sortKey !== "rank" || state.sortDir !== "asc") {
+      params.set("sort", state.sortKey);
+      params.set("dir", state.sortDir);
+    }
     if (state.search) params.set("q", state.search);
     const query = params.toString();
     history.replaceState(null, "", query ? "?" + query : location.pathname);
@@ -66,6 +112,30 @@
       levels.map((level) => '<option value="' + escapeHtml(level) + '">' + escapeHtml(levelLabel(level)) + "</option>").join("");
     if (!levels.includes(state.level)) state.level = "";
     $("levelSelect").value = state.level;
+  }
+
+  // 포지션과 구단. 지금 목록에 있는 것만 고를 수 있다. 구단은 전체 Top 100에서만 쓴다(구단 목록은 이미 한 구단이다)
+  function renderPosOrgSelect() {
+    const players = currentPlayers();
+    const found = new Set(players.flatMap(positions));
+    const shown = POSITIONS.filter(([key]) => found.has(key));
+    if (!shown.some(([key]) => key === state.pos)) state.pos = "";
+    $("posSelect").innerHTML = '<option value="">전체</option>' + shown.map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("");
+    $("posSelect").value = state.pos;
+
+    const isTop100 = state.list === "top100";
+    const count = {};
+    if (isTop100) players.forEach((p) => { if (p.org) count[p.org] = (count[p.org] || 0) + 1; });
+    if (!count[state.org]) state.org = "";
+    $("orgField").hidden = !isTop100;
+    $("orgSelect").innerHTML = '<option value="">전체</option>' + Object.keys(count).sort().map((org) =>
+      '<option value="' + escapeHtml(org) + '">' + escapeHtml(org) + " (" + count[org] + ")</option>").join("");
+    $("orgSelect").value = state.org;
+    // 목록에 없는 열로 정렬하고 있었으면 순위순으로 되돌린다
+    if (state.sortKey === (isTop100 ? "top100" : "org") || (state.sortKey === "move" && !data.previousWeek)) {
+      state.sortKey = "rank";
+      state.sortDir = "asc";
+    }
   }
 
   // 지난주 대비 순위 변동
@@ -110,12 +180,14 @@
     const isTop100 = state.list === "top100";
     const hasPrev = !!data.previousWeek;
     const keyword = state.search.trim().toLowerCase();
-    const rows = currentPlayers().filter((p) => {
-      if (state.type && (state.type === "pit") !== isPitcher(p.pos)) return false;
+    const rows = sortPlayers(currentPlayers().filter((p) => {
+      if (state.type && !positions(p).some((pos) => (state.type === "pit") === isPitcher(pos))) return false;
+      if (state.pos && !positions(p).includes(state.pos)) return false;
+      if (state.org && p.org !== state.org) return false;
       if (state.level && p.level !== state.level) return false;
       if (keyword && !(p.nameKo || "").toLowerCase().includes(keyword) && !p.name.toLowerCase().includes(keyword)) return false;
       return true;
-    });
+    }));
 
     // 구단 Top 30에서 같은 주 Top 100에 든 선수의 Top 100 순위
     const top100 = isTop100 ? null : top100Ranks();
@@ -124,13 +196,12 @@
       : "");
 
     $("tableHead").innerHTML =
-      '<tr><th class="col-rank">순위</th>' +
-      (hasPrev ? '<th class="col-move" title="지난주 대비 순위 변동">변동</th>' : "") +
-      '<th class="col-name">선수</th>' +
-      (isTop100 ? '<th class="col-team">구단</th>' : "") +
-      (isTop100 ? "" : '<th class="col-top100" title="같은 주 MLB Pipeline 전체 Top 100 순위. 없으면 Top 100 밖">Top 100</th>') +
-      '<th class="col-team">포지션</th><th>나이</th><th class="col-team">현재 레벨</th>' +
-      '<th title="MLB Pipeline이 예상하는 MLB 데뷔 연도">예상 데뷔</th>' +
+      "<tr>" + headCell("rank", "순위", "col-rank") +
+      (hasPrev ? headCell("move", "변동", "col-move", "지난주 대비 순위 변동") : "") +
+      headCell("name", "선수", "col-name") +
+      (isTop100 ? headCell("org", "구단", "col-team") : headCell("top100", "Top 100", "col-top100", "같은 주 MLB Pipeline 전체 Top 100 순위. 없으면 Top 100 밖")) +
+      '<th class="col-team">포지션</th>' + headCell("age", "나이") + headCell("level", "현재 레벨", "col-team") +
+      headCell("eta", "예상 데뷔", "", "MLB Pipeline이 예상하는 MLB 데뷔 연도") +
       '<th class="col-team">' + data.season + " 성적</th></tr>";
 
     const columnCount = 7 + (hasPrev ? 1 : 0) + 1;
@@ -161,12 +232,30 @@
   function bindEvents() {
     $("listSelect").addEventListener("change", () => {
       state.list = $("listSelect").value;
+      renderPosOrgSelect();
       renderLevelSelect();
       render();
     });
     $("typeSelect").addEventListener("change", () => {
       state.type = $("typeSelect").value;
       render();
+    });
+    $("posSelect").addEventListener("change", () => {
+      state.pos = $("posSelect").value;
+      render();
+    });
+    $("orgSelect").addEventListener("change", () => {
+      state.org = $("orgSelect").value;
+      render();
+    });
+    $("tableHead").addEventListener("click", (event) => {
+      const th = event.target.closest("th[data-key]");
+      if (!th) return;
+      const key = th.dataset.key;
+      if (key === "rank") { state.sortKey = "rank"; state.sortDir = "asc"; }
+      else if (state.sortKey === key) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      else { state.sortKey = key; state.sortDir = SORTS[key].asc ? "asc" : "desc"; }
+      keepSortFocus($("prospectTable"), event, render);
     });
     $("levelSelect").addEventListener("change", () => {
       state.level = $("levelSelect").value;
@@ -188,6 +277,7 @@
       return;
     }
     renderListSelect();
+    renderPosOrgSelect();
     renderLevelSelect();
     $("typeSelect").value = state.type;
     $("searchInput").value = state.search;

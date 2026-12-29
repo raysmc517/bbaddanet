@@ -5,7 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>빠따넷 · 용어 설명</title>
   <meta name="description" content="wOBA, wRC+, FIP, 간이 WAR 등 빠따넷에 나오는 야구 기록·세이버매트릭스 용어 설명">
-  <link rel="stylesheet" href="css/style.css?v=20261215-sort">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="빠따넷">
+  <meta property="og:title" content="빠따넷 · 용어 설명">
+  <meta property="og:description" content="wOBA, wRC+, FIP, 간이 WAR 등 빠따넷에 나오는 야구 기록·세이버매트릭스 용어 설명">
+  <meta property="og:image" content="https://raysmc517.github.io/bbaddanet/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=20261229">
 </head>
 <body>
   <header class="site-header">
@@ -152,7 +164,7 @@
           <dd>
             <p>출루를 모두 같게 세지 않고, 볼넷·단타·2루타·3루타·홈런마다 실제 득점 가치만큼 무게를 준 출루율입니다. OPS보다 득점 기여를 더 정확히 나타냅니다. 고의4구는 뺍니다.</p>
             <p class="glossary-formula">(볼넷×가중치 + 몸에 맞는 공×가중치 + 단타×가중치 + 2루타×가중치 + 3루타×가중치 + 홈런×가중치) ÷ (타수 + 볼넷 − 고의4구 + 희생플라이 + 몸에 맞는 공)</p>
-            <p class="glossary-read"><b>읽는 법</b> 리그 평균 출루율과 비슷한 크기로 맞춥니다. 가중치는 시즌·리그마다 그 해 득점 환경으로 다시 구합니다(아래 <a href="#constants">올해 리그 상수</a> 참고). 자체 계산입니다.</p>
+            <p class="glossary-read"><b>읽는 법</b> 리그 평균 출루율과 비슷한 크기로 맞춥니다. 가중치는 시즌·리그마다 그 해 득점 환경으로 다시 구합니다(아래 <a href="#constants">올해 리그 상수</a> 참고). 자체 계산입니다. 1954년 이전처럼 원본에 고의4구·희생플라이가 없는 시즌은 0으로 보고 계산합니다.</p>
           </dd>
         </div>
         <div id="wrc-plus">
@@ -160,7 +172,7 @@
           <dd>
             <p>타자가 타석당 만든 득점을 리그 평균 100에 맞춘 값입니다. 구장 보정을 하므로 타자 친화 구장과 투수 친화 구장의 타자를 공평하게 비교할 수 있습니다. 타자의 공격력을 숫자 하나로 볼 때 가장 많이 쓰는 지표입니다.</p>
             <p class="glossary-formula">wOBA로 구한 평균 대비 득점 + 구장 보정 → 하위 리그(AL·NL 등) 평균을 100으로 환산</p>
-            <p class="glossary-read"><b>읽는 법</b> 100이 평균, 높을수록 좋습니다. 대략 140 이상은 리그 정상급, 80 아래는 공격에서 아쉬운 편입니다. 자체 계산입니다.</p>
+            <p class="glossary-read"><b>읽는 법</b> 100이 평균, 높을수록 좋습니다. 대략 140 이상은 리그 정상급, 80 아래는 공격에서 아쉬운 편입니다. 자체 계산입니다. 투수가 타석에 서던 시즌은 리그 평균에서 투수의 타격을 뺍니다. 경기 일정이 남아 있지 않은 1900년 이전 시즌은 구장 보정 없이 계산합니다.</p>
           </dd>
         </div>
       </dl>
@@ -235,7 +247,7 @@
         <div id="swar">
           <dt>간이 WAR <span>sWAR</span></dt>
           <dd>
-            <p>빠따넷이 공개 기록만으로 직접 계산한 WAR입니다. 공식 WAR가 없는 마이너리그에도 같은 방식으로 계산합니다.</p>
+            <p>빠따넷이 공개 기록만으로 직접 계산한 WAR입니다. 공식 WAR가 없는 마이너리그에도 같은 방식으로 계산합니다. 시즌별 수비 위치가 필요해 2024년부터만 제공합니다.</p>
             <p class="glossary-formula">타자: (타격 득점 + 주루 득점 + 포지션 보정 + 대체 선수 보정) ÷ 1승에 필요한 득점</p>
             <p class="glossary-formula">투수: FIP로 구한 실점 억제 + 선발·구원별 대체 선수 보정, 이닝 비례</p>
             <p class="glossary-caution">수비 기여를 넣지 않았고 구원 투수의 등판 상황(접전·크게 앞선 경기)도 반영하지 않습니다. 그래서 수비가 뛰어난 유격수·포수나 마무리 투수는 공식 WAR와 차이가 날 수 있습니다. 공식 WAR와 같은 값으로 보지 마세요.</p>
@@ -356,7 +368,7 @@
     </div>
   </footer>
 
-  <script src="js/common.js?v=20261215-sort"></script>
-  <script src="js/glossary.js?v=20261125-a11y"></script>
+  <script src="js/common.js?v=20261229"></script>
+  <script src="js/glossary.js?v=20261229"></script>
 </body>
 </html>

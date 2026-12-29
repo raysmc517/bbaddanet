@@ -4,6 +4,7 @@
 - players: 그 시즌 중 한 번이라도 구단 명단에 있었던 선수 전원(원본 fullSeason)과 그 구단에서 거둔 정규시즌 성적.
   시즌 중 이적한 선수는 이 구단 기록만 들어간다. 명단에 없지만 기록이 있는 선수도 기록에서 채운다.
 - moves: 그해 1~12월의 MLB 선수 이동(콜업, 강등, IL, 트레이드 등). 마이너리그 배정·등번호 변경 등은 뺀다.
+  최근 시즌은 해가 바뀌어도 다음 시즌 자료가 생길 때까지 오늘까지의 이동을 이어서 담는다(비시즌 1~3월의 트레이드·FA 계약).
 - current: 최근 시즌 파일에만 있다. 기준일의 40인 명단(원본 40Man, 상태 포함). 원본 40인 명단은 60일 IL 선수도 포함한다.
   액티브 로스터(26인, 9월부터 28인)는 정규시즌·포스트시즌에만 있으므로 시즌 단계(phase)를 함께 저장한다.
 
@@ -201,6 +202,11 @@ def check_roster(name, rows):
     check_size(name, rows, MIN_ROSTER, MAX_ROSTER)
 
 
+def moves_period(season, snapshot_day):
+    """이동을 받을 기간 (시작일, 끝일). 최근 시즌(snapshot_day가 있음)은 해를 넘기면 그날까지 늘린다."""
+    return f"{season}-01-01", max(f"{season}-12-31", snapshot_day or "")
+
+
 def collect_season(season, snapshot_day, has_page):
     """시즌 하나의 파일 내용. snapshot_day가 있으면 그날의 40인 명단도 담는다."""
     directory = statsapi.fetch_team_directory(1, season)
@@ -217,7 +223,7 @@ def collect_season(season, snapshot_day, has_page):
         pitching = statsapi.fetch_team_season_stats(club["id"], season, "pitching")
         rows = season_rows(roster, batting, pitching, has_page)
         check_size(f"{season} {club['name']} 시즌", rows, MIN_SEASON, MAX_SEASON)
-        moves = season_moves(statsapi.fetch_transactions(club["id"], f"{season}-01-01", f"{season}-12-31"), club["id"], has_page)
+        moves = season_moves(statsapi.fetch_transactions(club["id"], *moves_period(season, snapshot_day)), club["id"], has_page)
         entry = {"players": rows, "moves": moves}
         if snapshot_day:
             current = statsapi.fetch_roster(club["id"], date=snapshot_day)

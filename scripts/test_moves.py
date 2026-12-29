@@ -36,6 +36,18 @@ class AssembleTest(unittest.TestCase):
         self.assertEqual((events[0]["type"], events[0]["players"][0]["from"], events[0]["players"][0]["to"]), ("claim", 158, 134))
         self.assertNotIn("desc", events[0])  # 트레이드 외에는 원문을 빼 파일을 줄인다
 
+    def test_offseason_moves_go_to_the_next_year_only_from_the_latest_season(self):
+        latest = moves.SEASONS[0]
+        events = [{"date": f"{latest + 1}-01-05"}, {"date": f"{latest}-12-30"}]
+        split = moves.by_year({"season": latest, "updated": "x", "events": events})
+        self.assertEqual({year: len(item["events"]) for year, item in split.items()}, {latest: 1, latest + 1: 1})
+        self.assertEqual((split[latest + 1]["season"], split[latest + 1]["updated"]), (latest + 1, "x"))
+        # 새해 이동이 없으면 새해 파일을 만들지 않는다
+        self.assertEqual(list(moves.by_year({"season": latest, "events": events[1:]})), [latest])
+        # 지난 시즌 선수단 파일로는 다음 해 파일을 덮어쓰지 않는다
+        old = moves.by_year({"season": latest - 1, "events": [{"date": f"{latest}-01-05"}, {"date": f"{latest - 1}-05-01"}]})
+        self.assertEqual({year: len(item["events"]) for year, item in old.items()}, {latest - 1: 1})
+
     def test_newest_first(self):
         events = moves.assemble([(1, [move("sign", 1, "A", date="2026-01-01"), move("release", 2, "B", date="2026-05-01")])])
         self.assertEqual([e["date"] for e in events], ["2026-05-01", "2026-01-01"])

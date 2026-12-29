@@ -96,7 +96,7 @@ jobs:
           python scripts/rosters.py --current-season
           code=$?
           # 리그 전체 이동 소식과 입단 경로는 선수단 파일로 만든다 (외부 요청 없음)
-          python scripts/moves.py --season 2026 || code=1
+          python scripts/moves.py --current-season || code=1
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
       # 수상 기록과 구단 역사(우승·영구결번 등)는 자주 바뀌지 않으므로 월요일(UTC)에만 다시 받는다.
@@ -186,8 +186,8 @@ jobs:
         run: |
           mkdir _site
           cp ./*.html _site/
-          cp -r css js _site/
-          rsync -a --exclude '**/zones/cache/***' --exclude careers/ --exclude drafts/ --exclude contracts_sources/ --exclude contracts_manual.json --exclude arrival_details.json data _site/
+          cp -r css js assets _site/
+          rsync -a --exclude '**/zones/cache/***' --exclude careers/ --exclude drafts/ --exclude contracts_sources/ --exclude saber_sources/ --exclude contracts_manual.json --exclude arrival_details.json data _site/
           touch _site/.nojekyll
           echo "파일 $(find _site -type f | wc -l)개, $(du -sh _site | cut -f1)"
 

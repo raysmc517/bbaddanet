@@ -5,7 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>빠따넷 · 유망주</title>
   <meta name="description" content="MLB Pipeline 유망주 랭킹과 마이너리그 성적">
-  <link rel="stylesheet" href="css/style.css?v=20261215-sort">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="빠따넷">
+  <meta property="og:title" content="빠따넷 · 유망주">
+  <meta property="og:description" content="MLB Pipeline 유망주 랭킹과 마이너리그 성적">
+  <meta property="og:image" content="https://raysmc517.github.io/bbaddanet/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css?v=20261229">
 </head>
 <body>
   <header class="site-header">
@@ -44,6 +56,14 @@
           </select>
         </label>
         <label class="field">
+          <span>포지션</span>
+          <select id="posSelect"></select>
+        </label>
+        <label class="field" id="orgField">
+          <span>구단</span>
+          <select id="orgSelect"></select>
+        </label>
+        <label class="field">
           <span>현재 레벨</span>
           <select id="levelSelect"></select>
         </label>
@@ -63,7 +83,7 @@
       </table>
     </div>
 
-    <p class="page-note">성적은 MLB·AAA·AA·High-A·Single-A 기록을 제공합니다. 한 시즌에 여러 레벨에서 뛴 선수는 가장 많이 뛴 레벨의 성적을 보여줍니다.</p>
+    <p class="page-note">열 제목을 누르면 정렬하고, 순위 열을 누르면 원래 순서로 돌아갑니다. 포지션이 둘 이상인 선수(예: SS/2B)는 각 포지션에서 모두 보입니다. 성적은 MLB·AAA·AA·High-A·Single-A 기록을 제공합니다. 한 시즌에 여러 레벨에서 뛴 선수는 가장 많이 뛴 레벨의 성적을 보여줍니다.</p>
   </main>
 
   <footer class="site-footer">
@@ -73,7 +93,7 @@
     </div>
   </footer>
 
-  <script src="js/common.js?v=20261215-sort"></script>
-  <script src="js/prospects.js"></script>
+  <script src="js/common.js?v=20261229"></script>
+  <script src="js/prospects.js?v=20261229"></script>
 </body>
 </html>

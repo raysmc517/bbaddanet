@@ -77,8 +77,24 @@ window.BB = (function () {
     PA: "pa-ab", AB: "pa-ab", AVG: "avg", OBP: "obp", SLG: "slg", OPS: "ops", ISO: "iso", BABIP: "babip",
     BBp: "bb-k", Kp: "bb-k", wOBA: "woba", wRCp: "wrc-plus", sWAR: "swar", WAR: "war-official",
     outs: "innings", ERA: "era", WHIP: "whip", K9: "per9", BB9: "per9", HR9: "per9", KBBp: "k-bb",
-    FIP: "fip", ERAm: "era-minus", FIPm: "era-minus", LOBp: "lob",
+    FIP: "fip", ERAm: "era-minus", FIPm: "era-minus", LOBp: "lob", HLD: "hld",
+    // 순위표·구단 연도별 성적의 열
+    GB: "games-back", wcGB: "games-back", magic: "magic-number", xW: "pythagorean", luck: "pythagorean",
   };
+  // 용어 설명이 있는 열이면 제목을 용어 페이지 링크로 만든다. 누르면 정렬되는 표에서는 제목 대신 표 아래 안내에 쓴다
+  const termLink = (key, label) =>
+    TERMS[key] ? '<a class="term-link" href="glossary.html#' + TERMS[key] + '">' + escapeHtml(label) + "</a>" : escapeHtml(label);
+  // 정렬되는 표 아래에 두는 "용어 설명: …" 안내. 같은 항목으로 가는 열은 함께 적는다
+  function termLegend(columns) {
+    const groups = new Map();
+    columns.forEach((c) => {
+      const term = TERMS[c.key];
+      if (!term) return;
+      if (!groups.has(term)) groups.set(term, { key: c.key, labels: [] });
+      if (!groups.get(term).labels.includes(c.label)) groups.get(term).labels.push(c.label);
+    });
+    return groups.size ? "용어 설명: " + [...groups.values()].map((g) => termLink(g.key, g.labels.join("·"))).join(", ") : "";
+  }
 
   const COLUMNS = {
     batting: {
@@ -183,7 +199,14 @@ window.BB = (function () {
   }
 
   // 원본 포지션 X는 '알 수 없음'이라 값이 없는 것으로 보여준다
-  const posText = (pos) => (pos && pos !== "X" ? pos : "-");
+  const posText = (pos) => (pos === "TWP" ? "투타겸업" : pos && pos !== "X" ? pos : "-");
+  // 선수 페이지처럼 자리가 넉넉한 곳에서 쓰는 한국어 포지션 이름. 모르는 약자는 그대로 둔다
+  const POSITIONS = { P: "투수", C: "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", SS: "유격수", LF: "좌익수", CF: "중견수", RF: "우익수",
+    IF: "내야수", OF: "외야수", DH: "지명타자", TWP: "투타겸업", PH: "대타", PR: "대주자", UT: "유틸리티" };
+  const posName = (pos) => POSITIONS[pos] || (pos && pos !== "X" ? pos : "");
+  // 지구 우승 시즌. 지구 1위는 반드시 포스트시즌에 나가므로 진출 기록이 있는 해만 센다.
+  // 그래서 파업으로 끝난 1994년과 진행 중인 시즌은 빠진다. 전·후반기로 나눈 1981년은 전체 승률 1위 기준이다.
+  const divisionTitles = (rows) => rows.filter((row) => row.rankType === "div" && row.rank === 1 && row.post);
 
   // 'AL East' → 'AL 동부', 'INT West' → 'INT 서부'. 방향이 아니면 그대로
   const DIRECTIONS = { East: "동부", West: "서부", Central: "중부", North: "북부", South: "남부", Northeast: "북동부", Southwest: "남서부" };
@@ -331,5 +354,5 @@ window.BB = (function () {
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, teamLogo, tradePay, breadcrumb, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, divisionLabel };
+  return { fmt, COLUMNS, isStarter, escapeHtml, safeHref, teamLogo, tradePay, breadcrumb, loadJson, cell, visibleColumns, venue, has, hof, pedData, pedMark, PED_TITLE, rankMark, RANK_SHAPES, TERMS, sortLabel, keepSortFocus, posText, posName, termLink, termLegend, divisionTitles, divisionLabel };
 })();

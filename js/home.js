@@ -184,12 +184,18 @@
     $("homeGames").innerHTML = html;
   }
 
-  // 최근 시즌의 이적(트레이드·FA 계약 등) 최신 5건. 명단 등록·양도지명은 빼고 시장 소식만 둔다
+  // 최근 이적(트레이드·FA 계약 등) 최신 5건. 명단 등록·양도지명은 빼고 시장 소식만 둔다.
+  // 연도는 성적 시즌이 아니라 이동이 있는 해를 따른다. 연초라 5건이 안 되면 지난해 것으로 채운다.
   async function moves() {
-    const { season } = await currentSeason;
-    const data = await loadJson("data/moves_" + season + ".json");
-    const rows = data.events.filter((e) => MOVE_TYPES[e.type]).slice(0, 5);
-    if (!rows.length) return fail("homeMoves", season + " 시즌 이적 기록이 없습니다.");
+    let years;
+    try { years = (await loadJson("data/move_seasons.json")).seasons.slice(0, 2); } catch (_) { years = [(await currentSeason).season]; }
+    const rows = [];
+    for (const year of years) {
+      if (rows.length >= 5) break;
+      rows.push(...(await loadJson("data/moves_" + year + ".json")).events.filter((e) => MOVE_TYPES[e.type]));
+    }
+    rows.length = Math.min(rows.length, 5);
+    if (!rows.length) return fail("homeMoves", "이적 기록이 없습니다.");
     // 구단 약칭은 구단 정보에서 찾는다. 못 받아도 선수 이름은 보여준다
     const abbr = {};
     try { (await loadJson("data/teams.json")).clubs.forEach((c) => { abbr[c.id] = c.abbr; }); } catch (_) { /* 약칭 없이 표시 */ }

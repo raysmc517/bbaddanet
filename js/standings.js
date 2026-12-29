@@ -244,6 +244,8 @@
       ? "확정 표시: " + Object.entries(CLINCH).map(([mark, text]) => '<b class="clinch">' + mark + "</b> " + escapeHtml(text)).join(" · ") +
         ". 와일드카드 표의 굵은 선 위가 진출권(리그당 3팀)입니다."
       : "구단 이름 옆 약칭은 MLB 모구단입니다. 마이너리그는 대부분 전·후반기 우승팀이 플레이오프에 나가므로 기간을 바꿔 확인하세요.";
+    // 열 제목은 누르면 정렬되므로 용어 설명 링크는 표 아래에 둔다
+    $("legend").innerHTML += "<br>" + window.BB.termLegend([GB].concat(isMlb() ? [WCGB, MAGIC] : [], TAIL_COLUMNS));
     const psTeams = level.leagues.flatMap((league) => league.divisions.flatMap((division) => division.teams)).filter(inPostseason).length;
     $("rankLegend").hidden = !psTeams;
     $("rankLegend").innerHTML = psTeams ? '<span><span class="ps-rank" aria-hidden="true">1</span> 포스트시즌 진출 확정 (지구 우승·와일드카드) ' + psTeams + "팀</span>" : "";

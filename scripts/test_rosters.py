@@ -67,6 +67,11 @@ class SeasonRowsTest(unittest.TestCase):
 
 
 class MoveTest(unittest.TestCase):
+    def test_latest_season_period_continues_into_the_new_year(self):
+        self.assertEqual(rosters.moves_period(2026, None), ("2026-01-01", "2026-12-31"))
+        self.assertEqual(rosters.moves_period(2026, "2026-08-01"), ("2026-01-01", "2026-12-31"))
+        self.assertEqual(rosters.moves_period(2026, "2027-01-15"), ("2026-01-01", "2027-01-15"))
+
     NYY = {"id": 147, "name": "New York Yankees"}
     SWB = {"id": 531, "name": "Scranton/Wilkes-Barre Highlanders"}
 

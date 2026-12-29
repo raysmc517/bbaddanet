@@ -190,7 +190,7 @@
         (after.level === "MLB" && before.level === "MLB" ? '<div data-statcast-group="' + g + '">' + note("Statcast 비교를 불러오는 중…") + '</div>' : "") + '</section>';
     }).join("") || note("두 기록 모두 같은 역할(타격·투구)의 기록이 있어야 비교할 수 있습니다.");
     dialog.innerHTML = head + body +
-      note("변화는 기준 − 비교 대상입니다. 빨강은 나빠진 방향, 파랑은 좋아진 방향이며 ERA·K%(타자)처럼 낮을수록 좋은 지표는 방향을 반대로 판단합니다. wOBA·wRC+·FIP 같은 세이버 지표는 자체 계산한 시즌(2024년부터)·레벨(AAA~Single-A)만 있어 그 밖의 기록과 여러 팀 합산 행은 '-'입니다. 두 기록 모두 값이 없는 지표는 표에서 뺍니다. 표본이 작으면 큰 변화도 우연일 수 있습니다." +
+      note("변화는 기준 − 비교 대상입니다. 빨강은 나빠진 방향, 파랑은 좋아진 방향이며 ERA·K%(타자)처럼 낮을수록 좋은 지표는 방향을 반대로 판단합니다. wOBA·wRC+·FIP 같은 세이버 지표는 MLB와 2024년부터의 AAA~Single-A에만 있고, 간이 WAR는 2024년부터 있습니다. 값이 없는 기록은 '-'입니다. 두 기록 모두 값이 없는 지표는 표에서 뺍니다. 표본이 작으면 큰 변화도 우연일 수 있습니다." +
         (minor ? " 마이너리그는 Statcast 비교를 제공하지 않습니다." : ""));
     dialog.querySelector(".season-compare-close").addEventListener("click", () => dialog.close());
     dialog.querySelector(".season-compare-after").addEventListener("change", (e) => {

@@ -29,7 +29,7 @@
 - `scripts/teams.py`: MLB 구단·산하 구단·구장 정보와 구단 역사(`data/teams.json`). `scripts/awards.py`: 수상 기록·명예의 전당(`data/awards.json`). `scripts/hof_votes.py`: 명예의 전당 득표율·투표 차수(`data/hof_votes.json`).
 - `scripts/past_players.py`: 은퇴 선수 등 과거 MLB 선수 추가. `scripts/search_index.py`: 선수 검색 색인(`data/search.json`).
 - `scripts/moves.py`: 리그 전체 이동 소식(`data/moves_{시즌}.json`)과 입단 경로(`data/arrivals.json`). `scripts/past_moves.py`: 2009~2023 시즌 이적 기록. `scripts/franchise.py`: MLB 구단 연도별 성적(`data/franchise/`). `scripts/leaders.py`: 시즌·리그별 기록 1위(`data/leaders.json`). `scripts/standings.py`: 리그·지구별 순위(`data/standings_{시즌}.json`). `scripts/rosters.py`: MLB 구단 선수단(`data/rosters/{시즌}/{구단 ID}.json`).
-- `index.html`(대문, `js/home.js`), `leaderboard.html`(리더보드), `standings.html`, `roster.html`, `player.html`, `prospects.html`, `teams.html`, `team.html`, `franchise.html`, `moves.html`, `awards.html`, `search.html`, `glossary.html`(용어 설명, 계산식을 바꾸면 함께 고침): 화면 진입점. `js/common.js`: 공통 표시 형식과 열 정의. `css/style.css`: 스타일.
+- `index.html`(대문, `js/home.js`), `leaderboard.html`(리더보드), `standings.html`, `roster.html`, `player.html`, `prospects.html`, `teams.html`, `team.html`, `franchise.html`, `moves.html`, `awards.html`, `search.html`, `glossary.html`(용어 설명, 계산식을 바꾸면 함께 고침): 화면 진입점. `404.html`은 없는 주소 안내(사이트 폴더 `/bbaddanet/` 기준), `assets/`는 탭 아이콘과 링크 미리보기 그림이다. 새 페이지에는 다른 페이지의 `og:` 태그와 아이콘 링크를 함께 넣는다. `js/common.js`: 공통 표시 형식과 열 정의. `css/style.css`: 스타일.
 - `data/`: 생성된 JSON과 랭킹 기록. 데이터 오류는 수집·계산 원인을 먼저 고친다. 대량 JSON을 손으로 수정하지 않는다.
 - 기존 코드 스타일과 UTF-8 인코딩을 유지한다. JSON 필드 변경 시 생성 코드, 소비하는 화면, 기존 데이터와의 호환성을 함께 확인한다.
 - 브라우저는 저장된 JSON을 읽는다. 원본 사이트의 수집 요청은 Python에서 수행한다.
@@ -78,11 +78,18 @@
 
 - `python scripts/past_players.py`: 1876년부터의 시즌별 MLB 명단으로 선수 ID를 모으고, 선수 파일이 없는 선수의 프로필과 커리어를 만든다. 은퇴 선수(프로필의 `past` 표시)는 MLB 기록을 받고, 2000년 이후 MLB 출전 기록이 있을 때만 마이너리그 기록도 받는다(`PAST_MINOR_FROM`, 2026-11-17 사용자 결정). `careers.py --refresh`도 이 기준을 따른다. 전체 실행은 요청이 1,000회 이상이고 파일 수만 개가 생기므로 먼저 `--ids 118377`이나 `--from 1999 --to 1999`로 좁혀 확인한다.
 - 이미 있는 선수 파일은 덮어쓰지 않는다. 커리어가 없는 선수만 받으므로 중간에 끊겨도 다시 실행하면 이어진다.
-- 과거 시즌의 세이버 지표는 계산하지 않는다(리그 상수·파크팩터 미수집). 최근 시즌 상수를 대신 적용하지 않는다.
+- 과거 시즌의 세이버 지표는 `past_saber.py`가 따로 계산한다(아래). 최근 시즌 상수를 대신 적용하지 않는다.
 - 옛 시즌은 원본에 없는 항목(도루 실패, 희생플라이, 고의4구, 홀드 등)이 있다. `careers.convert`는 이를 0이 아닌 `None`으로 저장한다.
 - `python scripts/search_index.py`: 선수 파일로 `data/search.json`을 다시 만든다(외부 요청 없음). `build.py`와 `past_players.py` 끝에서도 실행된다.
 - `python -m unittest discover -s scripts -p "test_*.py"`: 전체 단위 테스트.
 - `data/careers/`와 `data/drafts/`는 수집 캐시이며 브라우저가 읽지 않는다. 배포 시 제외할 수 있다.
+
+## 과거 시즌 세이버 지표 실행
+
+- `python scripts/past_saber.py`: 1876~2023 MLB 선수의 wOBA·wRC+·FIP·ERA-·FIP-·LOB%를 그 시즌의 리그 상수·파크팩터로 계산하고 MLB 공식 WAR를 붙여 `data/saber/{선수 ID 끝 두 자리}.json`을 만든다. 공식은 최근 시즌과 같은 `sabermetrics/calc.py`다. 시즌당 요청 4회(처음 전체 약 600회, 10분 안팎), 받은 원본은 `data/saber_sources/`(배포 제외)에 남아 다시 실행하면 이어서 받는다. `--cached`는 외부 요청 없이 다시 계산하고, `--check 1968`은 공식 값과의 차이를 출력한다.
+- 리그 상수는 `data/careers/`의 MLB 팀별 행을 합쳐 구하므로 과거 선수 기록을 새로 받거나 고친 뒤 `--cached`로 다시 실행한다. 지난 시즌은 바뀌지 않으므로 자동 갱신에 넣지 않았다. `build.py`의 `SEASONS`에서 시즌이 빠지면 그 시즌부터 이 스크립트가 맡으며, `js/saber.js`의 `UNTIL`도 함께 바꾼다.
+- 투수의 타석은 wRC+의 리그 평균에서 뺀다. AL·NL 밖의 메이저리그는 리그마다 상수를 따로 구한다. 간이 WAR와 통산 wOBA·wRC+·FIP는 만들지 않는다.
+- `python -m unittest discover -s scripts -p test_past_saber.py`, `node --test scripts/test_saber.cjs`: 리그 나누기, 파크팩터 범위, 여러 팀 시즌, 실패 보존, 행 연결과 WAR 합계를 검증한다.
 
 ## 구단·구장 정보 실행
 
@@ -114,6 +121,8 @@
 - 포스트시즌은 1903년부터이며 동률 결정전(R)은 넣지 않는다. 결과는 우승(WS), 월드시리즈 준우승(W), 챔피언십시리즈(L)·디비전시리즈(D)·와일드카드(F) 탈락이다.
 - `python -m unittest discover -s scripts -p test_franchise.py`: 지구·리그 순위, 포스트시즌 결과 판정, 진행 중 시리즈, 기대 승패를 검증한다.
 
+- 원본이 같은 라운드의 두 시리즈를 하나로 묶거나(2003·2004) 중단 경기를 두 번 넣은(2011) 해가 있어 맞붙은 두 팀으로 나누고 경기 ID로 중복을 뺀다. 지구 우승 횟수는 화면(`js/common.js`의 `divisionTitles`)이 지구 1위이면서 포스트시즌에 나간 시즌으로 센다.
+
 ## 리그 1위 실행
 
 - `python scripts/leaders.py`: 1876년부터 시즌·리그(AL·NL)별 주요 기록 1위를 `data/leaders.json`으로 만든다. 받은 시즌은 다시 받지 않고 최근 시즌만 다시 받는다. 처음 전체 실행은 요청 약 550회다. `--current-season`은 최근 시즌만 받으며(요청 4회) 자동 갱신이 매일 실행한다. `--refresh`는 전 시즌을 다시 받는다.
@@ -138,7 +147,7 @@
 
 ## 리그 이동 소식 실행
 
-- `python scripts/moves.py`: `rosters.py`가 만든 구단별 이동(`moves`)을 합쳐 시즌마다 `data/moves_{시즌}.json`과 선수별 마지막 영입 색인 `data/arrivals.json`을 만든다. 외부 요청은 없으며 `rosters.py` 뒤에 실행한다. 자동 갱신은 선수단 단계에서 `--season`으로 최근 시즌만 다시 만든다.
+- `python scripts/moves.py`: `rosters.py`가 만든 구단별 이동(`moves`)을 합쳐 시즌마다 `data/moves_{시즌}.json`과 선수별 마지막 영입 색인 `data/arrivals.json`을 만든다. 외부 요청은 없으며 `rosters.py` 뒤에 실행한다. 자동 갱신은 선수단 단계에서 `--current-season`으로 최근 시즌만 다시 만든다. 파일은 이동한 날짜의 해로 나누며, 해를 넘긴 비시즌 이동은 최근 시즌 선수단 파일에서 나와 다음 해 파일(`moves_2027.json`)이 된다. 화면의 연도 목록은 `data/move_seasons.json`이다.
 - 넣는 이동은 트레이드·FA 계약·웨이버 클레임·40인 명단 등록·양도지명·아웃라이트·방출·FA 선언이다. 양쪽 구단에 있는 같은 트레이드·클레임은 한 건으로 묶는다. 분류는 `rosters.classify_move`를 따르므로 분류를 바꾸면 `js/moves.js`의 `TYPES`도 함께 고친다.
 - 공식 처리된 이동만 있으며 보도·루머는 넣지 않는다. 입단 경로는 2009년 이후 이동(2024~는 `rosters.py`, 2009~2023은 `past_moves.py`)만 알며, 확인되지 않은 입단 경로는 연도를 추정하지 않고 미확인으로 표시한다.
 - `python -m unittest discover -s scripts -p test_moves.py`: 트레이드 묶기와 방향, 클레임 중복 제거, 최신순, 마지막 영입을 검증한다.
@@ -148,7 +157,7 @@
 - `python scripts/past_moves.py`: 2009~2023 시즌 MLB 30개 구단의 공식 이동 기록(`/transactions`)에서 이적(트레이드·FA 계약·웨이버 클레임·방출·FA 선언)만 골라 `data/moves_{시즌}.json`을 만든다(파일에 `scope: "transfers"`). 시즌당 요청 31회. 콜업·IL·양도지명 등은 넣지 않는다(2026-11-19 사용자 결정). 분류는 `rosters.classify_move`, 묶기는 `moves.assemble`을 그대로 쓴다.
 - 원본 이동 기록은 2009년 무렵부터라(2008년 이전은 구단당 연 10건 안팎) 2009년부터 받는다. 이미 있는 시즌은 건너뛰고 `--refresh`로 다시 받는다. `--from`·`--to`로 범위를 좁힌다. 한 구단이라도 실패하면 그 시즌 파일을 만들지 않는다.
 - 끝에 `moves.save_arrivals()`로 `data/arrivals.json`을 저장된 모든 시즌으로 다시 만든다. 일일 갱신의 `moves.py`도 같은 함수를 쓰므로 과거 시즌이 입단 경로에 유지된다. 과거 시즌은 바뀌지 않으므로 자동 갱신에 넣지 않았다.
-- `js/moves.js`의 시즌 목록(2009~2026)과 맞춘다. `python -m unittest discover -s scripts -p test_past_moves.py`: 이적만 남기기, 모든 시즌으로 입단 경로 만들기를 검증한다.
+- `python -m unittest discover -s scripts -p test_past_moves.py`: 이적만 남기기, 모든 시즌으로 입단 경로 만들기를 검증한다.
 
 ## 입단 정보 실행
 
@@ -174,7 +183,7 @@
 
 ## 선수 맥락·경기·뉴스·관심 목록 실행
 
-- `python scripts/player_context.py`: 현재 시즌 MLB 평균과 득점권·좌우 상대·홈/원정 성적. `--from 1876 --to 2026 --averages-only`는 과거 평균만 받는다. 완료 시즌 평균은 재사용하고 `--refresh`로 갱신한다. 0분모·누락값과 아웃 수를 존중하고 실패 시 기존 시즌 파일을 유지한다.
+- `python scripts/player_context.py`: 현재 시즌 MLB 평균과 득점권·좌우 상대·홈/원정 성적. `--from 1876 --to 2026 --averages-only`는 과거 평균만 받는다. 완료 시즌 평균은 재사용하고 `--refresh`로 갱신한다. 0분모·누락값과 아웃 수를 존중하고 실패 시 기존 시즌 파일을 유지한다. 현재 연도가 개막 전이면 건너뛰고 성공으로 끝낸다(`zones.py --current-season`도 같다).
 - `python scripts/daily.py`: 최근 MLB 공식 경기일 3일과 MLB.com 공식 RSS 제목·출처·시각·링크. `--date 2025-09-28`로 날짜를 좁힌다. 본문·사진은 저장하지 않는다. 경기 일정의 정상 빈 응답은 비시즌이며 실패와 구분한다. 화면의 날짜 목록(`data/games/index.json`)에는 경기가 있는 날과 가장 최근 수집일만 넣는다.
 - `moves.save_arrivals()`는 입단 경로와 선수 전체 이적 색인(`data/player_moves.json`)을 함께 만든다. 선수 이적 내역은 연도 필터 없이 최신순이다.
 - `data/contracts_manual.json`은 출처가 있는 수동 관리 자료이며 `contract_sources.py`가 Cot's 구단별 공개 사실 캐시와 합쳐 `data/contracts.json`을 만든다. 수동 자료를 우선하며 생성 파일을 직접 수정하지 않는다. `salaries`는 시즌 범위별 기본 연봉이며 계약금·보장 바이아웃은 별개 필드다. 단순 연평균을 연봉·실수령액·사치세 AAV로 설명하지 않는다. 미확인 연봉·이연액은 만들지 않는다. `salaryComplete`는 모든 보장 시즌 연봉+계약금+보장 바이아웃이 총액과 맞을 때만 켠다. 옵션 행사 결과는 출처를 붙여 조건에 남기고 최초 계약 총액에 임의로 더하지 않는다.

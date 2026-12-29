@@ -227,6 +227,10 @@ def completed(game):
             and not status.get("detailedState", "").startswith(("Cancelled", "Postponed", "Suspended")))
 
 
+class NotStarted(Exception):
+    """정규시즌 첫 경기 전. 자료가 없는 것이 정상이라 실패로 세지 않는다."""
+
+
 def collect(season, refresh=False, workers=1):
     today = datetime.now(timezone(timedelta(hours=9))).date()
     schedule = fetch("https://statsapi.mlb.com/api/v1/schedule", {"sportId": 1, "season": season, "gameType": "R"}).json()
@@ -241,6 +245,9 @@ def collect(season, refresh=False, workers=1):
             if g.get("gameType") == "R" and completed(g) and day <= today:
                 days.setdefault(day, set()).add(g["gamePk"])
     if not days:
+        # 원본 경기 날짜는 미국 기준이라 한국 날짜보다 하루 늦다. 첫 경기일이 어제 이후면 아직 끝난 경기가 없을 수 있다.
+        if scheduled and min(scheduled) >= today - timedelta(days=1):
+            raise NotStarted(f"첫 경기 {min(scheduled)}")
         raise ValueError("완료된 경기 없음")
     start, last = min(days), max(days)
     intervals = []
@@ -351,6 +358,8 @@ def main():
                 print(f"{season}: 검증된 공개본 있음 (건너뜀, 재수집은 --refresh)", flush=True)
                 continue
             collect(season, args.refresh, args.workers)
+        except NotStarted as reason:
+            print(f"{season}: 개막 전이라 건너뜀 ({reason})", flush=True)
         except (ValueError, requests.RequestException, KeyError, OSError) as error:
             print(f"{season} 위치 집계 실패 — 화면용 기존 파일 유지: {error}", flush=True)
             failed.append(season)

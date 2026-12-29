@@ -59,6 +59,21 @@ class PostseasonTest(unittest.TestCase):
         ]})
         self.assertEqual(result, {1: "WS", 4: "W", 2: "L", 3: "D"})
 
+    def test_two_series_under_one_id_are_split_by_opponents(self):
+        result = franchise.parse_postseason({"series": [series("D", [game(1, 2, True), game(3, 4, False), game(1, 2, True), game(3, 4, False)])]})
+        self.assertEqual(result, {1: "D", 4: "D"})
+
+    def test_suspended_game_listed_twice_counts_once(self):
+        suspended = {**game(1, 2, True), "gamePk": 9}
+        result = franchise.parse_postseason({"series": [series("D", [suspended, suspended, game(1, 2, False), game(1, 2, False)])]})
+        self.assertEqual(result, {2: "D"})
+
+    def test_postponed_entry_without_winner_does_not_hide_the_result(self):
+        played = {**game(1, 2, True), "gamePk": 7}
+        postponed = {**played, "teams": {"away": {"team": {"id": 1}}, "home": {"team": {"id": 2}}}}
+        result = franchise.parse_postseason({"series": [series("W", [game(1, 2, True), game(1, 2, False), postponed, played])]})
+        self.assertEqual(result, {1: "W", 2: "WS"})
+
     def test_unfinished_series_not_decided(self):
         result = franchise.parse_postseason({"series": [series("W", [game(1, 2, True), game(2, 1, True)])]})
         self.assertEqual(result, {})

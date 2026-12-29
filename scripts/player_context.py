@@ -7,7 +7,7 @@
 import argparse
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from careers import DATA, write
 from collectors import statsapi
@@ -152,6 +152,19 @@ def splits(season):
     return {"season": season, "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "players": players}
 
 
+OPENING_GRACE_DAYS = 7  # 개막 직후에는 30개 구단·상황별 표본이 아직 없을 수 있다
+
+
+def opening_state(today, regular_start):
+    """"before"(개막 전), "opening"(개막 직후), "open". 날짜는 YYYY-MM-DD. 개막일을 모르면 "open"으로 본다. 순수 함수."""
+    if not regular_start:
+        return "open"
+    if today < regular_start:
+        return "before"
+    days = (date.fromisoformat(today) - date.fromisoformat(regular_start)).days
+    return "opening" if days < OPENING_GRACE_DAYS else "open"
+
+
 def main():
     now = datetime.now(timezone.utc).year
     parser = argparse.ArgumentParser(description=__doc__)
@@ -166,7 +179,14 @@ def main():
     averages = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     failed = 0
     for season in range(args.end, args.start - 1, -1):
+        state = "open"
         try:
+            # 해가 바뀌고 개막하기 전에는 자료가 없는 것이 정상이다. 실패로 알리지 않는다.
+            if season == now:
+                state = opening_state(datetime.now(timezone.utc).date().isoformat(), statsapi.fetch_season_dates(season).get("regularStart"))
+            if state == "before":
+                print(f"{season}: 개막 전이라 건너뜀", flush=True)
+                continue
             if str(season) not in averages or season == now or args.refresh:
                 averages[str(season)] = average(season)
                 write(path, averages)
@@ -174,6 +194,9 @@ def main():
                 write(DATA / "situations" / f"{season}.json", splits(season))
             print(f"{season} 저장", flush=True)
         except Exception as error:
+            if state == "opening":
+                print(f"{season}: 개막 직후라 자료가 아직 모자람: {error}", flush=True)
+                continue
             print(f"[실패] {season}: {error} (기존 자료 유지)", file=sys.stderr, flush=True)
             failed = 1
     return failed
